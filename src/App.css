@@ -4393,6 +4393,13 @@ textarea:focus {
   z-index: 1;
   max-width: 780px;
   padding: 55px clamp(22px, 6vw, 90px);
+  color: #FFFFFF;
+}
+
+.fc-about-banner-overlay .fc-eyebrow,
+.fc-about-banner-overlay h2,
+.fc-about-banner-overlay p {
+  color: #FFFFFF !important;
 }
 
 .fc-about-banner .fc-eyebrow {
