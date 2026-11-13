@@ -6890,7 +6890,7 @@ textarea:focus {
 .fc-home-gallery-overlay span {
   display: inline-block;
   margin-bottom: 9px;
-  color: #e1efdb;
+  color: #FFFFFF !important;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -6898,9 +6898,10 @@ textarea:focus {
 
 .fc-home-gallery-overlay h3 {
   margin: 0;
-  color: #fff;
+  color: #FFFFFF !important;
   font-size: clamp(17px, 1.8vw, 22px);
   line-height: 1.35;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 @media (max-width: 900px) {
