@@ -1175,6 +1175,14 @@ body {
 
 /* LOGIN LINK */
 
+.fc-about-banner-overlay .fc-auth-logo {
+  width: 120px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin-bottom: 25px;
+}
+
 .auth-switch {
   text-align: center;
   margin-top: 22px;
@@ -4422,6 +4430,7 @@ textarea:focus {
   line-height: 1.8;
 }
 
+
 /* Responsive About page */
 
 @media (max-width: 900px) {
@@ -4515,9 +4524,41 @@ textarea:focus {
   display: flex;
   flex-direction: column;
   padding: 24px 15px;
-  background: #064b30;
-  color: #fff;
+  background: #C8E6C9;
+  color: #FFFFFF;
 }
+
+/* Sidebar font colours - Black */
+.fc-sidebar,
+.fc-sidebar * {
+  color: #000000 !important;
+}
+
+/* Sidebar hover font colour */
+.fc-side-link:hover {
+  color: #075337 !important;
+}
+
+.fc-side-link:hover span {
+  color: #075337 !important;
+}
+
+/* Sidebar hover font colour */
+.fc-side-link:hover {
+  color: #90C98B !important;
+}
+
+.fc-side-link:hover span {
+  color: #90C98B !important;
+}
+
+.fc-sidebar-logo {
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+  display: block;
+}
+
 
 .fc-side-logo {
   display: flex;
@@ -6139,6 +6180,11 @@ textarea:focus {
 /* ================================
    FOODCONNECT LOGIN PAGE
 ================================ */
+/* Login / Register Visual Section - White Font */
+.fc-auth-visual-content,
+.fc-auth-visual-content * {
+  color: #FFFFFF !important;
+}
 
 .fc-auth-page {
   display: grid;

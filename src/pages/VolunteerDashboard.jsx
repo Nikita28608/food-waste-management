@@ -109,19 +109,24 @@ function VolunteerDashboard() {
     <div className="fc-dashboard-shell">
       <aside className="fc-sidebar">
         <Link to="/" className="fc-side-brand">
-          <span className="fc-side-brand-icon">FC</span>
-          <span>FoodConnect</span>
-        </Link>
+  <img
+    src="public/foodconnect-logo.png.png"
+    alt="FoodConnect Logo"
+    className="fc-sidebar-logo"
+  />
+  <br />
+</Link>
 
         <div className="fc-side-user">
-          <div className="fc-avatar">V</div>
+          <div className="fc-avatar"></div>
           <div>
-            <strong>Volunteer</strong>
+            <strong>VOLUNTEER</strong>
+            <br />
             <span>Delivery Partner</span>
+            <br />
           </div>
         </div>
-
-        <p className="fc-side-label">WORKSPACE</p>
+<br/>
 
         <button
           className={`fc-side-link ${activeTab === 'assignments' ? 'active' : ''}`}

@@ -180,27 +180,39 @@ function About() {
         </div>
       </section>
 
-      {/* Closing banner */}
-      <section className="fc-about-banner">
-        <img
-          src="/images/about-community-meal.jpg"
-          alt="Community members sharing a meal"
-        />
-        <div className="fc-about-banner-overlay">
-          <span className="fc-eyebrow">BE PART OF THE CHANGE</span>
-          <h2>Real people. Shared food. Stronger communities.</h2>
-          <p>
-            Help build a future where good food is valued and
-            communities can support one another.
-          </p>
-          <button
-            className="fc-button fc-button-light"
-            onClick={() => navigate('/register')}
-          >
-            Get Started <span>→</span>
-          </button>
-        </div>
-      </section>
+     {/* Closing banner */}
+<section className="fc-about-banner">
+  <img
+    src="/images/about-community-meal.jpg"
+    alt="Community members sharing a meal"
+  />
+
+  <div className="fc-about-banner-overlay">
+
+    <img
+      src="/images/foodconnect-logo.png"
+      alt="FoodConnect Logo"
+      className="fc-auth-logo"
+    />
+
+    <span className="fc-eyebrow">BE PART OF THE CHANGE</span>
+
+    <h2>Real people. Shared food. Stronger communities.</h2>
+
+    <p>
+      Help build a future where good food is valued and
+      communities can support one another.
+    </p>
+
+    <button
+      className="fc-button fc-button-light"
+      onClick={() => navigate('/register')}
+    >
+      Get Started <span>→</span>
+    </button>
+
+  </div>
+</section>
 
       <footer className="fc-footer">
         <Link to="/" className="fc-footer-logo">

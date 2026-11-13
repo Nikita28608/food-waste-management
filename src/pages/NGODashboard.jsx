@@ -72,10 +72,14 @@ function NGODashboard() {
   return (
     <div className="fc-dashboard-shell">
       <aside className="fc-sidebar">
-        <Link to="/" className="fc-side-logo">
-          <span className="fc-side-logo-mark">F</span>
-          <span>FoodConnect</span>
-        </Link>
+        <Link to="/" className="fc-side-brand">
+  <img
+    src="public/foodconnect-logo.png.png"
+    alt="FoodConnect Logo"
+    className="fc-sidebar-logo"
+  />
+  <br />
+</Link>
 
         <div className="fc-side-section-label">NGO WORKSPACE</div>
 

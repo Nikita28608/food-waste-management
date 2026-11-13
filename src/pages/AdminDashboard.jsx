@@ -105,19 +105,23 @@ function AdminDashboard() {
     <div className="fc-dashboard-shell">
       <aside className="fc-sidebar">
         <Link to="/" className="fc-side-brand">
-          <span className="fc-side-brand-icon">FC</span>
-          <span>FoodConnect</span>
-        </Link>
+  <img
+    src="public/foodconnect-logo.png.png"
+    alt="FoodConnect Logo"
+    className="fc-sidebar-logo"
+  />
+</Link>
 
         <div className="fc-side-user">
-          <div className="fc-avatar">A</div>
+          <div className="fc-avatar"></div>
           <div>
             <strong>Administrator</strong>
+            <br />
             <span>Platform Manager</span>
           </div>
         </div>
 
-        <p className="fc-side-label">ADMIN WORKSPACE</p>
+        
 
         <button
           className={`fc-side-link ${activeTab === 'overview' ? 'active' : ''}`}
