@@ -97,12 +97,13 @@ function About() {
 
       {/* Mission */}
       <section className="fc-about-section fc-mission-section">
-        <div className="fc-mission-photo">
-          <img
-            src="/images/about-food-distribution.jpg"
-            alt="Volunteers distributing food to the community"
-          />
-        </div>
+        
+<div className="fc-mission-photo">
+  <img
+    src="https://media.istockphoto.com/id/1060352206/photo/donate-food-to-hungry-people-concept-of-poverty-and-hunger.jpg?s=612x612&w=0&k=20&c=BB37IPajPeKo8fsJ3m7z2TOUmCbD0nnJo79ZXBg89sM="
+    alt="Volunteers distributing food"
+  />
+</div>
 
         <div className="fc-mission-content">
           <span className="fc-eyebrow">OUR MISSION</span>
