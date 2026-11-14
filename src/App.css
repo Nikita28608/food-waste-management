@@ -6204,7 +6204,7 @@ textarea:focus {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(16, 51, 31, 0.45), rgba(14, 43, 27, 0.88)),
-    url("food-donation-volunteer-1.jpg")
+    url("/food-donation-volunteer-1.jpg")
     center / cover;
   color: #fff;
 }
