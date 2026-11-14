@@ -12,14 +12,10 @@ function Register() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const roleRoutes = {
-    restaurant: '/restaurant',
-    ngo: '/ngo',
-    volunteer: '/volunteer',
-  }
-
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
+    console.log('REGISTER BUTTON CLICKED!');
     event.preventDefault()
     setError('')
 
@@ -38,21 +34,48 @@ function Register() {
       return
     }
 
-    // Demo only: this does not create or save a real user account.
-    localStorage.setItem('foodconnectRole', role)
-    navigate(roleRoutes[role])
+    try {
+      setLoading(true)
+
+      const response = await fetch('http://localhost:5000/api/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || null,
+          password: password,
+          role: role,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'Registration failed.')
+      }
+
+      alert(data.message || 'Account created successfully! Please log in.')
+
+      navigate('/login')
+    } catch (error) {
+      setError(error.message || 'Unable to connect to the server.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
     <main className="fc-auth-page fc-register-page">
       <section className="fc-auth-visual">
-       
-
         <div className="fc-auth-visual-content">
           <span className="fc-auth-eyebrow">
             JOIN THE MOVEMENT
           </span>
-<br/>
+          <br />
+
           <h1>Small acts of sharing create a bigger impact.</h1>
 
           <p>
@@ -103,7 +126,9 @@ function Register() {
               <option value="volunteer">Volunteer</option>
             </select>
 
-            <label htmlFor="register-name">Full name / Organisation name *</label>
+            <label htmlFor="register-name">
+              Full name / Organisation name *
+            </label>
 
             <input
               id="register-name"
@@ -175,8 +200,12 @@ function Register() {
               </p>
             )}
 
-            <button className="fc-auth-submit" type="submit">
-              Create Account →
+            <button
+              className="fc-auth-submit"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? 'Creating Account...' : 'Create Account →'}
             </button>
           </form>
 
@@ -185,9 +214,8 @@ function Register() {
           </p>
 
           <p className="fc-auth-demo-note">
-            College project demo: this form does not save your
-            details or create a real account. Do not enter a
-            password you use for another service.
+            Your account details will be saved securely in the
+            FoodConnect database. Your password is hashed before storage.
           </p>
         </div>
       </section>
