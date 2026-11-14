@@ -4621,7 +4621,7 @@ textarea:focus {
 
 .fc-side-link:hover,
 .fc-side-link.active {
-  background: #147448;
+  background: pale green;
   color: #fff;
 }
 
@@ -4991,18 +4991,18 @@ textarea:focus {
 }
 
 .fc-dashboard-photo .fc-eyebrow {
-  color: #d5f1d2;
+  color: #d3d3d3 !important;
 }
 
 .fc-dashboard-photo h2 {
   margin: 0;
-  color: #fff;
+  color: #ffffff !important;
   font-size: clamp(23px, 3vw, 32px);
 }
 
 .fc-dashboard-photo p {
   margin: 10px 0 0;
-  color: #eff8ed;
+  color: #e0e0e0 !important;
   font-size: 12px;
 }
 
@@ -6204,7 +6204,7 @@ textarea:focus {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(16, 51, 31, 0.45), rgba(14, 43, 27, 0.88)),
-    url("https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1400&q=85")
+    url("food-donation-volunteer-1.jpg")
     center / cover;
   color: #fff;
 }

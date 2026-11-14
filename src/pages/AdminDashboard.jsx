@@ -106,7 +106,7 @@ function AdminDashboard() {
       <aside className="fc-sidebar">
         <Link to="/" className="fc-side-brand">
   <img
-    src="public/foodconnect-logo.png.png"
+    src="/logo-2.png"
     alt="FoodConnect Logo"
     className="fc-sidebar-logo"
   />

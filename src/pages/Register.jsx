@@ -46,16 +46,13 @@ function Register() {
   return (
     <main className="fc-auth-page fc-register-page">
       <section className="fc-auth-visual">
-        <Link to="/" className="fc-auth-brand">
-          <span className="fc-auth-brand-icon">FC</span>
-          FoodConnect
-        </Link>
+       
 
         <div className="fc-auth-visual-content">
           <span className="fc-auth-eyebrow">
             JOIN THE MOVEMENT
           </span>
-
+<br/>
           <h1>Small acts of sharing create a bigger impact.</h1>
 
           <p>

@@ -7,7 +7,7 @@ function Navbar() {
       <nav className="fc-reference-nav" aria-label="Main navigation">
         <Link to="/" className="fc-navbar-brand">
           <img
-            src="/foodconnect-logo.png.png"
+            src="/logo-2.png"
             alt="FoodConnect "
             className="fc-navbar-logo-image"
           />

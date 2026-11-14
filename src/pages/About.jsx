@@ -190,7 +190,7 @@ function About() {
   <div className="fc-about-banner-overlay">
 
     <img
-      src="/images/foodconnect-logo.png"
+      src="/logo-2.png"
       alt="FoodConnect Logo"
       className="fc-auth-logo"
     />

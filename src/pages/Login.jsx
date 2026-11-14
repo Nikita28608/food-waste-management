@@ -33,10 +33,7 @@ function Login() {
   return (
     <main className="fc-auth-page">
       <section className="fc-auth-visual">
-        <Link to="/" className="fc-auth-brand">
-          <span className="fc-auth-brand-icon">FC</span>
-          FoodConnect
-        </Link>
+         
 
         <div className="fc-auth-visual-content">
           <span className="fc-auth-eyebrow">LESS WASTE. MORE CARE.</span>
