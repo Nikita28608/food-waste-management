@@ -5,6 +5,7 @@ import {
   Routes,
   Route,
   useLocation,
+  Navigate,
 } from 'react-router-dom'
 
 import Navbar from './components/Navbar'
@@ -17,6 +18,21 @@ import NGODashboard from './pages/NGODashboard'
 import VolunteerDashboard from './pages/VolunteerDashboard'
 import AdminDashboard from './pages/AdminDashboard'
 import Feedback from './pages/Feedback'
+
+function ProtectedRoute({ allowedRole, children }) {
+  const token = localStorage.getItem('foodconnectToken')
+  const userRole = localStorage.getItem('foodconnectRole')
+
+  if (!token) {
+    return <Navigate to="/login" replace />
+  }
+
+  if (userRole !== allowedRole) {
+    return <Navigate to="/login" replace />
+  }
+
+  return children
+}
 
 function AppLayout() {
   const location = useLocation()
@@ -40,10 +56,39 @@ function AppLayout() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
-        <Route path="/restaurant" element={<RestaurantDashboard />} />
-        <Route path="/ngo" element={<NGODashboard />} />
-        <Route path="/volunteer" element={<VolunteerDashboard />} />
-        <Route path="/admin" element={<AdminDashboard />} />
+        <Route
+  path="/restaurant"
+  element={
+    <ProtectedRoute allowedRole="restaurant">
+      <RestaurantDashboard />
+    </ProtectedRoute>
+  }
+/>
+        <Route
+  path="/ngo"
+  element={
+    <ProtectedRoute allowedRole="ngo">
+      <NGODashboard />
+    </ProtectedRoute>
+  }
+/>
+       <Route
+  path="/volunteer"
+  element={
+    <ProtectedRoute allowedRole="volunteer">
+      <VolunteerDashboard />
+    </ProtectedRoute>
+  }
+/>
+ 
+        <Route
+  path="/admin"
+  element={
+    <ProtectedRoute allowedRole="admin">
+      <AdminDashboard />
+    </ProtectedRoute>
+  }
+/>
         <Route path="/feedback" element={<Feedback />} />
 
         <Route

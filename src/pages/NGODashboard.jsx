@@ -1,73 +1,88 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
-const availableFood = [
-  {
-    id: 1,
-    name: 'Fresh Vegetable Meals',
-    restaurant: 'Food Palace',
-    quantity: '20 kg',
-    location: 'MI Road, Jaipur',
-    expiry: 'Today, 8:00 PM',
-    type: 'Cooked Food',
-    image:
-      'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=80',
-  },
-  {
-    id: 2,
-    name: 'Fresh Dal',
-    restaurant: 'Spice Hub',
-    quantity: '10 kg',
-    location: 'Vaishali Nagar, Jaipur',
-    expiry: 'Today, 8:30 PM',
-    type: 'Cooked Food',
-    image:
-      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=700&q=80',
-  },
-  {
-    id: 3,
-    name: 'Bread & Bakery Items',
-    restaurant: 'Royal Kitchen',
-    quantity: '50 packets',
-    location: 'Mansarovar, Jaipur',
-    expiry: 'Today, 9:00 PM',
-    type: 'Bakery',
-    image:
-      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=700&q=80',
-  },
-]
+
 
 function NGODashboard() {
-  const [requests, setRequests] = useState([])
+  const [availableFood, setAvailableFood] = useState([])
+const [requests, setRequests] = useState([])
+useEffect(() => {
+  fetch('http://localhost:5000/api/ngo/requests', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setRequests(data.map(request => ({
+          id: request.Request_ID,
+          foodId: request.Donation_ID,
+          foodName: request.Food_Name,
+          restaurant: request.Restaurant_Name,
+          quantity: request.Requested_Quantity,
+          status: request.Status
+        })))
+      }
+    })
+    .catch(error => console.error('Error fetching requests:', error))
+}, [])
   const [notice, setNotice] = useState('')
   const [activeTab, setActiveTab] = useState('available')
 
-  const handleRequest = (food) => {
-    const alreadyRequested = requests.some(
-      (request) => request.foodId === food.id
+  
+const handleRequest = async (food) => {
+  const alreadyRequested = requests.some(
+    (request) => request.foodId === food.id
+  )
+
+  if (alreadyRequested) {
+    setNotice(`You have already requested ${food.name}.`)
+    return
+  }
+
+  try {
+    const response = await fetch(
+      'http://localhost:5000/api/ngo/requests',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({
+          donationId: food.id,
+          requestedQuantity: food.availableQuantity
+        })
+      }
     )
 
-    if (alreadyRequested) {
-      setNotice(`You have already requested ${food.name}.`)
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not submit request.')
       return
     }
 
-    setRequests((previous) => [
-      {
-        id: Date.now(),
-        foodId: food.id,
-        foodName: food.name,
-        restaurant: food.restaurant,
-        quantity: food.quantity,
-        status: 'Pending',
-      },
-      ...previous,
-    ])
+    setRequests(previous => [{
+      id: data.requestId,
+      foodId: food.id,
+      foodName: food.name,
+      restaurant: food.restaurant,
+      quantity: food.quantity,
+      status: 'Pending'
+    }, ...previous])
 
-    setNotice(`Request submitted for ${food.name}.`)
+    setNotice(data.message)
     setActiveTab('requests')
+
+  } catch (error) {
+    console.error(error)
+    setNotice('Cannot connect to the server.')
   }
+}
+
 
   return (
     <div className="fc-dashboard-shell">

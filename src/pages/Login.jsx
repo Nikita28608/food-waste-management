@@ -15,21 +15,45 @@ function Login() {
     volunteer: '/volunteer',
     admin: '/admin',
   }
+const handleSubmit = async (event) => {
+  event.preventDefault()
+  setError('')
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    setError('')
-
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter your email and password.')
-      return
-    }
-
-    // Demo-only login: this does not verify real credentials.
-    localStorage.setItem('foodconnectRole', role)
-    navigate(roleRoutes[role])
+  if (!email.trim() || !password.trim()) {
+    setError('Please enter your email and password.')
+    return
   }
 
+  try {
+    const response = await fetch('http://localhost:5000/api/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        password: password,
+        role: role,
+      }),
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Login failed.')
+    }
+
+    localStorage.setItem('foodconnectToken', data.token)
+    localStorage.setItem('foodconnectRole', data.role)
+    localStorage.setItem('foodconnectName', data.name)
+
+    navigate(roleRoutes[data.role])
+
+  } catch (error) {
+    setError(error.message || 'Unable to connect to the server.')
+  }
+}
+ 
   return (
     <main className="fc-auth-page">
       <section className="fc-auth-visual">
@@ -90,7 +114,7 @@ function Login() {
             <input
               id="login-password"
               type="password"
-              placeholder="Enter any demo password"
+              placeholder="Enter your password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -112,10 +136,7 @@ function Login() {
             New to FoodConnect? <Link to="/register">Get Started</Link>
           </p>
 
-          <p className="fc-auth-demo-note">
-            College project demo: any non-empty email and password will work.
-            This page does not authenticate users or protect the admin route.
-          </p>
+        
         </div>
       </section>
     </main>

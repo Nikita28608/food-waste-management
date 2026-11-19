@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 const initialAssignments = [
@@ -47,44 +46,141 @@ const statusSteps = [
 ]
 
 function VolunteerDashboard() {
-  const [assignments, setAssignments] = useState(initialAssignments)
+  const [assignments, setAssignments] = useState([])
   const [activeTab, setActiveTab] = useState('assignments')
   const [notice, setNotice] = useState('')
+  const [showDistributionForm, setShowDistributionForm] = useState(false)
+const [selectedAssignmentId, setSelectedAssignmentId] = useState(null)
+const [quantityDistributed, setQuantityDistributed] = useState('')
+const [peopleServed, setPeopleServed] = useState('')
+const [distributionLocation, setDistributionLocation] = useState('')
 
-  const completed = assignments.filter(
-    (item) => item.status === 'Completed'
-  )
+useEffect(() => {
+  fetch('http://localhost:5000/api/volunteer/assignments', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setAssignments(data)
+      } else {
+        console.log(data.message)
+      }
+    })
+    .catch(error => console.error('Assignment fetch error:', error))
+}, [])
 
-  const activeAssignments = assignments.filter(
-    (item) => item.status !== 'Completed'
-  )
+
+ const completed = assignments.filter(
+  (item) => item.Status === 'Completed'
+)
+
+ const activeAssignments = assignments.filter(
+  (item) => item.Status !== 'Completed'
+)
 
   const deliveredQuantity = completed.reduce((total, item) => {
-    const quantity = parseFloat(item.quantity)
+    const quantity = parseFloat(item.Quantity)
     return total + (Number.isNaN(quantity) ? 0 : quantity)
   }, 0)
 
-  const updateStatus = (id) => {
-    const assignment = assignments.find((item) => item.id === id)
-    if (!assignment) return
 
-    const currentIndex = statusSteps.indexOf(assignment.status)
-    if (currentIndex < 0 || currentIndex === statusSteps.length - 1) return
+const updateStatus = async (id) => {
+  const assignment = assignments.find(
+    (item) => item.Assignment_ID === id
+  )
 
-    const nextStatus = statusSteps[currentIndex + 1]
+  if (!assignment) return
+
+  const currentIndex = statusSteps.indexOf(assignment.Status)
+
+  if (currentIndex < 0 || currentIndex === statusSteps.length - 1) return
+
+  const nextStatus = statusSteps[currentIndex + 1]
+
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/volunteer/assignments/${id}/status`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({ status: nextStatus })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not update assignment.')
+      return
+    }
 
     setAssignments((current) =>
       current.map((item) =>
-        item.id === id ? { ...item, status: nextStatus } : item
+        item.Assignment_ID === id
+          ? { ...item, Status: nextStatus }
+          : item
       )
     )
 
-    setNotice(
-      nextStatus === 'Completed'
-        ? 'Delivery completed successfully!'
-        : `Assignment updated to "${nextStatus}".`
-    )
+    setNotice(`Assignment updated to "${nextStatus}".`)
+  } catch (error) {
+    console.error(error)
+    setNotice('Could not connect to the server.')
   }
+}
+
+
+const completeDelivery = async (event) => {
+  event.preventDefault()
+
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/volunteer/assignments/${selectedAssignmentId}/complete`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({
+          quantityDistributed,
+          peopleServed,
+          distributionLocation
+        })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not complete delivery.')
+      return
+    }
+
+    setAssignments(current =>
+      current.map(item =>
+        item.Assignment_ID === selectedAssignmentId
+          ? { ...item, Status: 'Completed' }
+          : item
+      )
+    )
+
+    setShowDistributionForm(false)
+    setQuantityDistributed('')
+    setPeopleServed('')
+    setDistributionLocation('')
+    setNotice(data.message)
+  } catch (error) {
+    console.error(error)
+    setNotice('Could not connect to the server.')
+  }
+}
 
   const getActionLabel = (status) => {
     if (status === 'Assigned') return 'Confirm Pickup'
@@ -194,6 +290,49 @@ function VolunteerDashboard() {
             Visit Website ↗
           </Link>
         </header>
+        
+{showDistributionForm && (
+  <form className="fc-dash-panel" onSubmit={completeDelivery}>
+    <h2>Complete Delivery</h2>
+
+    <label>Quantity Distributed</label>
+    <input
+      type="number"
+      min="0.01"
+      step="0.01"
+      value={quantityDistributed}
+      onChange={(event) => setQuantityDistributed(event.target.value)}
+      required
+    />
+
+    <label>People Served</label>
+    <input
+      type="number"
+      min="0"
+      step="1"
+      value={peopleServed}
+      onChange={(event) => setPeopleServed(event.target.value)}
+      required
+    />
+
+    <label>Distribution Location</label>
+    <input
+      type="text"
+      value={distributionLocation}
+      onChange={(event) => setDistributionLocation(event.target.value)}
+      placeholder="Enter delivery location"
+    />
+
+    <button type="submit">Save Distribution</button>
+
+    <button
+      type="button"
+      onClick={() => setShowDistributionForm(false)}
+    >
+      Cancel
+    </button>
+  </form>
+)}
 
         {notice && (
           <div className="fc-volunteer-notice" role="status">
@@ -233,28 +372,36 @@ function VolunteerDashboard() {
           <div className="fc-stat-card">
             <div className="fc-stat-icon">▦</div>
             <span>Active Assignments</span>
+            <br/>
             <strong>{activeAssignments.length}</strong>
+            <br/>
             <small>Deliveries in progress</small>
           </div>
 
           <div className="fc-stat-card">
             <div className="fc-stat-icon">✓</div>
             <span>Completed Deliveries</span>
+            <br/>
             <strong>{completed.length}</strong>
+            <br/>
             <small>Successfully delivered</small>
           </div>
 
           <div className="fc-stat-card">
             <div className="fc-stat-icon">♧</div>
             <span>Completed Food Items</span>
+            <br/>
             <strong>{deliveredQuantity}</strong>
+            <br/>
             <small>Sum of displayed quantities</small>
           </div>
 
           <div className="fc-stat-card">
             <div className="fc-stat-icon">♡</div>
             <span>People Helped</span>
+            <br/>
             <strong>—</strong>
+            <br/>
             <small>Impact tracking not connected</small>
           </div>
         </section>
@@ -278,81 +425,106 @@ function VolunteerDashboard() {
               </div>
             ) : (
               <div className="fc-volunteer-list">
-                {assignments.map((item) => (
-                  <article className="fc-volunteer-card" key={item.id}>
-                    <img src={item.image} alt={item.food} />
+                
+{assignments.map((item) => (
+  <article className="fc-volunteer-card" key={item.Assignment_ID}>
+    <div className="fc-volunteer-card-body">
+      <div className="fc-volunteer-card-heading">
+        <div>
+          <h3>{item.Food_Name}</h3>
+          <p>Volunteer food collection assignment</p>
+        </div>
+        <span className={`fc-status-pill ${getStatusClass(item.Status)}`}>
+          {item.Status}
+        </span>
+      </div>
 
-                    <div className="fc-volunteer-card-body">
-                      <div className="fc-volunteer-card-heading">
-                        <div>
-                          <h3>{item.food}</h3>
-                          <p>Volunteer food collection assignment</p>
-                        </div>
-                        <span className={`fc-status-pill ${getStatusClass(item.status)}`}>
-                          {item.status}
-                        </span>
-                      </div>
+      <div className="fc-volunteer-details">
+        <div>
+          <span className="fc-detail-icon">□</span>
+          <div>
+            <small>Quantity</small>
+            <br/>
+            <strong>{item.Quantity} {item.Unit}</strong>
+          </div>
+        </div>
 
-                      <div className="fc-volunteer-details">
-                        <div>
-                          <span className="fc-detail-icon">□</span>
-                          <div>
-                            <small>Quantity</small>
-                            <strong>{item.quantity}</strong>
-                          </div>
-                        </div>
-                        <div>
-                          <span className="fc-detail-icon">⌖</span>
-                          <div>
-                            <small>Pickup location</small>
-                            <strong>{item.pickup}</strong>
-                          </div>
-                        </div>
-                        <div>
-                          <span className="fc-detail-icon">⌖</span>
-                          <div>
-                            <small>Deliver to</small>
-                            <strong>{item.delivery}</strong>
-                          </div>
-                        </div>
-                        <div>
-                          <span className="fc-detail-icon">◷</span>
-                          <div>
-                            <small>Scheduled time</small>
-                            <strong>{item.time}</strong>
-                          </div>
-                        </div>
-                      </div>
+        <div>
+          <span className="fc-detail-icon">⌖</span>
+          <div>
+            <small>Pickup location</small>
+            <br/>
+            <strong>
+              {[item.Restaurant_Name, item.Pickup_Address, item.Pickup_City]
+                .filter(Boolean).join(', ') || 'Location not provided'}
+            </strong>
+          </div>
+        </div>
 
-                      <div className="fc-volunteer-card-footer">
-                        <div className="fc-progress-track" aria-label={`Status: ${item.status}`}>
-                          {statusSteps.map((step, index) => (
-                            <span
-                              key={step}
-                              className={
-                                index <= statusSteps.indexOf(item.status)
-                                  ? 'fc-progress-step done'
-                                  : 'fc-progress-step'
-                              }
-                              title={step}
-                            />
-                          ))}
-                        </div>
+        <div>
+          <span className="fc-detail-icon">⌖</span>
+          <div>
+            <small>Deliver to</small>
+            <strong>
+              {[item.NGO_Name, item.NGO_Address, item.NGO_City]
+                .filter(Boolean).join(', ') || 'Location not provided'}
+            </strong>
+          </div>
+        </div>
 
-                        {item.status !== 'Completed' ? (
-                          <button
-                            className="fc-volunteer-primary"
-                            onClick={() => updateStatus(item.id)}
-                          >
-                            {getActionLabel(item.status)} →
-                          </button>
-                        ) : (
-                          <span className="fc-volunteer-finished">✓ Delivery Complete</span>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
+        <div>
+          <span className="fc-detail-icon">◷</span>
+          <div>
+            <small>Scheduled time</small>
+            <strong>
+              {item.Pickup_Time
+                ? new Date(item.Pickup_Time).toLocaleString()
+                : 'Not scheduled'}
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="fc-volunteer-card-footer">
+        <div className="fc-progress-track" aria-label={`Status: ${item.Status}`}>
+          {statusSteps.map((step, index) => (
+            <span
+              key={step}
+              className={
+                index <= statusSteps.indexOf(item.Status)
+                  ? 'fc-progress-step done'
+                  : 'fc-progress-step'
+              }
+              title={step}
+            />
+          ))}
+        </div>
+
+        {item.Status !== 'Completed' ? (
+          <button
+  onClick={() => {
+    if (item.Status === 'Out for Delivery') {
+      setSelectedAssignmentId(item.Assignment_ID)
+      setQuantityDistributed(item.Quantity)
+      setPeopleServed('')
+      setDistributionLocation('')
+      setShowDistributionForm(true)
+    } else {
+      updateStatus(item.Assignment_ID)
+    }
+  }}
+>
+  {getActionLabel(item.Status)}
+</button>
+        ) : (
+          <span className="fc-volunteer-finished">✓ Delivery Complete</span>
+        )}
+      </div>
+    </div>
+  </article>
+))}
+
+                
               </div>
             )}
           </section>
@@ -380,25 +552,31 @@ function VolunteerDashboard() {
               </div>
             ) : (
               <div className="fc-volunteer-list">
-                {completed.map((item) => (
-                  <article className="fc-volunteer-card" key={item.id}>
-                    <img src={item.image} alt={item.food} />
-                    <div className="fc-volunteer-card-body">
-                      <div className="fc-volunteer-card-heading">
-                        <div>
-                          <h3>{item.food}</h3>
-                          <p>Quantity: {item.quantity}</p>
-                        </div>
-                        <span className="fc-status-pill fc-status-completed">
-                          Completed ✓
-                        </span>
-                      </div>
-                      <p className="fc-completed-route">
-                        Pickup: {item.pickup} → Delivered to: {item.delivery}
-                      </p>
-                    </div>
-                  </article>
-                ))}
+                
+{completed.map((item) => (
+  <article className="fc-volunteer-card" key={item.Assignment_ID}>
+    <div className="fc-volunteer-card-body">
+      <div className="fc-volunteer-card-heading">
+        <div>
+          <h3>{item.Food_Name}</h3>
+          <p>Quantity: {item.Quantity} {item.Unit}</p>
+        </div>
+        <span className="fc-status-pill fc-status-completed">
+          Completed ✓
+        </span>
+      </div>
+
+      <p className="fc-completed-route">
+        Pickup: {item.Restaurant_Name} → Delivered to: {item.NGO_Name}
+      </p>
+
+      <p>
+        Delivery Time: {item.Delivery_Time || 'Not recorded'}
+      </p>
+    </div>
+  </article>
+))}
+
               </div>
             )}
           </section>

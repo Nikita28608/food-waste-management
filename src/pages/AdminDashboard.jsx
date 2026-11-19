@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 const initialUsers = [
@@ -17,21 +17,127 @@ const initialDonations = [
   { id: 104, food: 'Cooked Rice', donor: 'City Restaurant', quantity: '25 kg', date: '18 Oct 2026', status: 'Accepted' },
 ]
 
-const activityItems = [
-  { icon: '＋', title: 'New food donation listed', detail: 'Food Palace · Fresh Vegetable Meals', time: 'Today' },
-  { icon: '✓', title: 'Donation marked delivered', detail: 'Green Basket Cafe · Fresh Fruit Boxes', time: 'Today' },
-  { icon: '◎', title: 'New volunteer registered', detail: 'Aarav Sharma', time: 'Today' },
-  { icon: '↗', title: 'NGO request received', detail: 'Helping Hands NGO', time: 'Yesterday' },
-]
+
 
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
-  const [users, setUsers] = useState(initialUsers)
-  const [donations, setDonations] = useState(initialDonations)
+  const [stats, setStats] = useState({
+  totalUsers: 0,
+  totalDonations: 0,
+  totalRequests: 0,
+  totalDistributions: 0
+})
+ const [users, setUsers] = useState([])
+ const [requests, setRequests] = useState([])
+ const [volunteers, setVolunteers] = useState([])
+
+
+useEffect(() => {
+  fetch('http://localhost:5000/api/admin/requests', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setRequests(data)
+      }
+    })
+    .catch(error => console.error('Error fetching requests:', error))
+}, [])
+
+ 
+useEffect(() => {
+  fetch('http://localhost:5000/api/admin/volunteers', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setVolunteers(data)
+      }
+    })
+    .catch(error => console.error('Error fetching volunteers:', error))
+}, [])
+
+ useEffect(() => {
+  fetch('http://localhost:5000/api/admin/donations', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setDonations(data.map(item => ({
+          id: item.Donation_ID,
+          food: item.Food_Name,
+          donor: item.Restaurant_Name,
+          quantity: `${item.Quantity} ${item.Unit || ''}`,
+          date: item.Donation_Date
+            ? new Date(item.Donation_Date).toLocaleDateString()
+            : 'Not available',
+          status: item.Status
+        })))
+      }
+    })
+    .catch(error => console.error('Error fetching donations:', error))
+}, [])
+
+useEffect(() => {
+  fetch('http://localhost:5000/api/admin/stats', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (data && !data.message) {
+        setStats({
+          totalUsers: Number(data.totalUsers),
+          totalDonations: Number(data.totalDonations),
+          totalRequests: Number(data.totalRequests),
+          totalDistributions: Number(data.totalDistributions)
+        })
+      }
+    })
+    .catch(error => console.error('Error fetching stats:', error))
+}, [])
+
+  const [donations, setDonations] = useState([])
   const [notice, setNotice] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [roleFilter, setRoleFilter] = useState('All')
-  const [donationFilter, setDonationFilter] = useState('All')
+ const [activityItems, setActivityItems] = useState([])
+
+const [donationFilter, setDonationFilter] = useState('All')
+
+
+useEffect(() => {
+  fetch('http://localhost:5000/api/admin/activity', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setActivityItems(data.map(item => ({
+          icon: item.icon,
+          title: item.title,
+          detail: item.detail,
+          time: item.event_date
+            ? new Date(item.event_date).toLocaleString()
+            : 'Recently'
+        })))
+      }
+    })
+    .catch(error => console.error('Error fetching activity:', error))
+}, [])
+
 
   const activeUsers = users.filter((user) => user.status === 'Active').length
   const pendingUsers = users.filter((user) => user.status === 'Pending').length
@@ -60,28 +166,146 @@ function AdminDashboard() {
     return matchesSearch && matchesStatus
   })
 
-  const changeUserStatus = (id) => {
-    const selectedUser = users.find((user) => user.id === id)
-    if (!selectedUser) return
+ const changeUserStatus = async (id) => {
+  const selectedUser = users.find(user => user.id === id)
+  if (!selectedUser) return
 
-    const nextStatus = selectedUser.status === 'Active' ? 'Pending' : 'Active'
+  const nextStatus = selectedUser.status === 'Active' ? 'Pending' : 'Active'
 
-    setUsers((current) =>
-      current.map((user) =>
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/admin/users/${id}/status`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({
+          isActive: nextStatus === 'Active' ? 1 : 0
+        })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not update user status.')
+      return
+    }
+
+    setUsers(current =>
+      current.map(user =>
         user.id === id ? { ...user, status: nextStatus } : user
       )
     )
-    setNotice(`${selectedUser.name} is now marked ${nextStatus}.`)
-  }
 
-  const updateDonationStatus = (id, nextStatus) => {
-    setDonations((current) =>
-      current.map((item) =>
+    setNotice(`${selectedUser.name} is now marked ${nextStatus}.`)
+  } catch (error) {
+    setNotice('Cannot connect to the server.')
+  }
+}
+
+
+const updateDonationStatus = async (id, nextStatus) => {
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/admin/donations/${id}/status`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({ status: nextStatus })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not update donation status.')
+      return
+    }
+
+    setDonations(current =>
+      current.map(item =>
         item.id === id ? { ...item, status: nextStatus } : item
       )
     )
-    setNotice(`Donation status updated to "${nextStatus}".`)
+
+    setNotice(data.message)
+  } catch (error) {
+    setNotice('Cannot connect to the server.')
   }
+}
+const updateRequestStatus = async (id, status) => {
+  try {
+    const response = await fetch(
+      `http://localhost:5000/api/admin/requests/${id}/status`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({ status })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not update request.')
+      return
+    }
+
+    setRequests(current =>
+      current.map(item =>
+        item.Request_ID === id
+          ? { ...item, Status: status }
+          : item
+      )
+    )
+
+    setNotice(data.message)
+  } catch (error) {
+    console.error(error)
+    setNotice('Could not connect to the server.')
+  }
+}
+
+const assignVolunteer = async (requestId, volunteerId) => {
+  try {
+    const response = await fetch(
+      'http://localhost:5000/api/admin/assignments',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify({ requestId, volunteerId })
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not assign volunteer.')
+      return
+    }
+
+    setNotice(data.message)
+
+    setVolunteers(current =>
+      current.filter(item => item.Volunteer_ID !== Number(volunteerId))
+    )
+  } catch (error) {
+    console.error(error)
+    setNotice('Could not connect to the server.')
+  }
+}
 
   const openTab = (tab) => {
     setActiveTab(tab)
@@ -151,6 +375,13 @@ function AdminDashboard() {
           <span>◷</span> Recent Activity
         </button>
 
+<button
+  className={`fc-side-link ${activeTab === 'requests' ? 'active' : ''}`}
+  onClick={() => openTab('requests')}
+>
+  <span>☷</span> Manage Requests
+</button>
+
         <div className="fc-sidebar-bottom">
           <div className="fc-sidebar-help">
             <strong>Admin control centre</strong>
@@ -189,47 +420,76 @@ function AdminDashboard() {
 
         {activeTab === 'overview' && (
           <>
-            <section className="fc-admin-welcome">
-              <div>
-                <span className="fc-welcome-tag">PLATFORM OVERVIEW</span>
-                <h2>Small actions. Meaningful impact.</h2>
-                <p>
-                  Keep an eye on food donations, community partners, and
-                  delivery activity across FoodConnect.
-                </p>
-                <button
-                  className="fc-volunteer-primary"
-                  onClick={() => openTab('donations')}
-                >
-                  Review Donations →
-                </button>
-              </div>
-              <div className="fc-admin-welcome-image" role="img" aria-label="Fresh food ready to be shared with the community" />
-            </section>
+            <section className="fc-dash-stats">
+  <div className="fc-stat-card">
+    <div className="fc-stat-icon">♙</div>
+    <span>Registered Users</span>
+    <br/>
+    <strong>{stats.totalUsers}</strong>
+    <br/>
+    <small>Across all user roles</small>
+  </div>
+
+  <div className="fc-stat-card">
+    <div className="fc-stat-icon">♡</div>
+    <span>Total Donations</span>
+    <br/>
+    <strong>{stats.totalDonations}</strong>
+    <br/>
+    <small>Real donation records</small>
+  </div>
+
+  <div className="fc-stat-card">
+    <div className="fc-stat-icon">↗</div>
+    <span>NGO Requests</span>
+    <br/>
+    <strong>{stats.totalRequests}</strong>
+    <br/>
+    <small>Total food requests</small>
+  </div>
+
+  <div className="fc-stat-card">
+    <div className="fc-stat-icon">✓</div>
+    <span>Distributions</span>
+    <br/>
+    <strong>{stats.totalDistributions}</strong>
+    <br/>
+    <small>Recorded distributions</small>
+  </div>
+</section>
 
             <section className="fc-dash-stats">
               <div className="fc-stat-card">
                 <div className="fc-stat-icon">♙</div>
                 <span>Registered Users</span>
+                <br/>
                 <strong>{users.length}</strong>
+                <br/>
                 <small>Across all user roles</small>
+                
               </div>
               <div className="fc-stat-card">
                 <div className="fc-stat-icon">✓</div>
                 <span>Active Users</span>
+                <br/>
                 <strong>{activeUsers}</strong>
+                <br/>
                 <small>Currently marked active</small>
               </div>
               <div className="fc-stat-card">
                 <div className="fc-stat-icon">♡</div>
                 <span>Total Donations</span>
+                <br/>
                 <strong>{donations.length}</strong>
+                <br/>
                 <small>Sample donation records</small>
               </div>
               <div className="fc-stat-card">
                 <div className="fc-stat-icon">◷</div>
                 <span>Awaiting Action</span>
+                <br/>
                 <strong>{pendingDonations + pendingUsers}</strong>
+                <br/>
                 <small>Pending demo records</small>
               </div>
             </section>
@@ -496,6 +756,97 @@ function AdminDashboard() {
             </div>
           </section>
         )}
+
+
+{activeTab === 'requests' && (
+  <section className="fc-dash-panel fc-admin-management-panel">
+    <div className="fc-panel-heading">
+      <div>
+        <h2>NGO Requests</h2>
+        <p>Review food requests and approve or reject them.</p>
+      </div>
+      <span className="fc-assignment-count">
+        {requests.length} requests
+      </span>
+    </div>
+
+    <div className="fc-admin-table-wrap">
+      <table className="fc-data-table">
+        <thead>
+          <tr>
+            <th>NGO</th>
+            <th>Food</th>
+            <th>Quantity</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {requests.map(item => (
+            <tr key={item.Request_ID}>
+              <td>{item.NGO_Name}</td>
+              <td>{item.Food_Name}</td>
+              <td>{item.Requested_Quantity} {item.Unit}</td>
+              <td>
+                <span className="fc-status-pill">
+                  {item.Status}
+                </span>
+              </td>
+                            <td>
+                {item.Status === 'Pending' ? (
+                  <>
+                    <button
+                      className="fc-admin-table-button"
+                      onClick={() => updateRequestStatus(item.Request_ID, 'Approved')}
+                    >
+                      Approve
+                    </button>
+                    {' '}
+                    <button
+                      className="fc-admin-table-button"
+                      onClick={() => updateRequestStatus(item.Request_ID, 'Rejected')}
+                    >
+                      Reject
+                    </button>
+                  </>
+                ) : item.Status === 'Approved' ? (
+                  <select
+                    value=""
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        assignVolunteer(item.Request_ID, event.target.value)
+                      }
+                    }}
+                  >
+                    <option value="">Assign Volunteer</option>
+                    {volunteers.map(volunteer => (
+                      <option
+                        key={volunteer.Volunteer_ID}
+                        value={volunteer.Volunteer_ID}
+                      >
+                        {volunteer.Volunteer_Name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  item.Status
+                )}
+              </td>
+            </tr>
+          ))}
+
+          {requests.length === 0 && (
+            <tr>
+              <td colSpan="5" className="fc-admin-no-results">
+                No NGO requests found.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  </section>
+)}
 
         {activeTab === 'activity' && (
           <section className="fc-dash-panel fc-admin-management-panel">

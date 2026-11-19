@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
 const initialDonations = [
@@ -13,7 +13,31 @@ const heroImage =
   'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1200&q=85'
 
 function RestaurantDashboard() {
-  const [donations, setDonations] = useState(initialDonations)
+  const [donations, setDonations] = useState([])
+  useEffect(() => {
+  fetch('http://localhost:5000/api/restaurant/donations', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setDonations(data.map(donation => ({
+  id: donation.Donation_ID,
+  foodName: donation.Food_Name,
+  quantity: donation.Quantity,
+  unit: donation.Unit,
+  status: donation.Status,
+  date: donation.Donation_Date
+    ? new Date(donation.Donation_Date).toLocaleDateString()
+    : ''
+})))
+      }
+    })
+    .catch(error => console.error('Error fetching donations:', error))
+}, [])
+
   const [showForm, setShowForm] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -42,47 +66,78 @@ function RestaurantDashboard() {
     })
   }
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
+  
+const handleSubmit = async (event) => {
+  event.preventDefault()
 
-    if (
-      !formData.foodName.trim() ||
-      !formData.quantity ||
-      Number(formData.quantity) <= 0 ||
-      !formData.preparedTime ||
-      !formData.expiryTime
-    ) {
-      setNotice('Please complete all fields and enter a valid quantity.')
+  if (
+    !formData.foodName.trim() ||
+    !formData.quantity ||
+    Number(formData.quantity) <= 0 ||
+    !formData.preparedTime ||
+    !formData.expiryTime
+  ) {
+    setNotice('Please complete all fields and enter a valid quantity.')
+    return
+  }
+
+  if (new Date(formData.expiryTime) <= new Date(formData.preparedTime)) {
+    setNotice('Expiry time must be after the prepared time.')
+    return
+  }
+
+  try {
+    console.log('PUBLISH BUTTON CLICKED')
+
+    const response = await fetch(
+      'http://localhost:5000/api/restaurant/donations',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+        },
+        body: JSON.stringify(formData)
+      }
+    )
+
+    const data = await response.json()
+
+    if (!response.ok) {
+      setNotice(data.message || 'Could not add donation.')
       return
     }
 
-    if (
-      new Date(formData.expiryTime) <= new Date(formData.preparedTime)
-    ) {
-      setNotice('Expiry time must be after the prepared time.')
-      return
-    }
+    setDonations(previous => [{
+      id: data.Donation_ID,
+      foodName: data.Food_Name,
+      foodType: data.Food_Type,
+      quantity: data.Quantity,
+      unit: data.Unit,
+      status: data.Status,
+      date: data.Donation_Date
+        ? new Date(data.Donation_Date).toLocaleDateString()
+        : ''
+    }, ...previous])
 
-    const newDonation = {
-      id: Date.now(),
-      ...formData,
-      quantity: String(formData.quantity),
-      status: 'Available',
-      date: 'Just now',
-    }
-
-    setDonations((previous) => [newDonation, ...previous])
     setFormData({
       foodName: '',
       foodType: 'Cooked Food',
       quantity: '',
       unit: 'kg',
       preparedTime: '',
-      expiryTime: '',
+      expiryTime: ''
     })
-    setNotice('Donation added successfully to this demo dashboard.')
+
+    setNotice('Donation saved successfully!')
     setShowForm(false)
+
+  } catch (error) {
+    console.error('Donation error:', error)
+    setNotice('Cannot connect to the server.')
   }
+}
+
 
   return (
     <div className="fc-dashboard-shell">
@@ -166,8 +221,8 @@ function RestaurantDashboard() {
           <article className="fc-dash-stat">
             <span className="fc-stat-icon">▤</span>
             <span className="fc-stat-label">Total Donations</span>
-            <strong>{donations.length + 8}</strong>
-            <span className="fc-stat-caption">Including demo history</span>
+            <strong>{donations.length}</strong>
+            <span className="fc-stat-caption">Real donations from your restaurant</span>
           </article>
           <article className="fc-dash-stat">
             <span className="fc-stat-icon">♧</span>
