@@ -32,9 +32,10 @@ function verifyToken(req, res, next) {
 }
 
 // Check user role
+
 function verifyRole(allowedRole) {
     return (req, res, next) => {
-        if (req.user.role !== allowedRole) {
+        if (!req.user || req.user.role !== allowedRole) {
             return res.status(403).json({
                 message: 'Access denied. You do not have permission.'
             });
@@ -43,6 +44,7 @@ function verifyRole(allowedRole) {
         next();
     };
 }
+
 
 app.use(cors());
 app.use(express.json());
@@ -69,19 +71,16 @@ app.get('/test-db', (req, res) => {
 });
 
 // Register route
-
-// Register route
 app.post('/api/register', async (req, res) => {
     console.log('REGISTER API CALLED!');
 
-    const { name, email, phone, password, role } = req.body;
+   const { name, organizationName, email, phone, city, password, role } = req.body;
 
-    if (!name || !email || !password || !role) {
-        return res.status(400).json({
-            message: 'Please provide all required fields.'
-        });
-    }
-
+   if (!name || !email || !phone || !phone.trim() || !password || !role) {
+    return res.status(400).json({
+        message: 'Please fill in all required fields.'
+    });
+}
     if (!['restaurant', 'ngo', 'volunteer'].includes(role)) {
         return res.status(400).json({
             message: 'Invalid role.'
@@ -98,8 +97,30 @@ app.post('/api/register', async (req, res) => {
         const passwordHash = await bcrypt.hash(password, 10);
 
         const cleanName = name.trim();
+        const cleanOrganizationName = organizationName ? organizationName.trim() : null;
         const cleanEmail = email.trim().toLowerCase();
         const cleanPhone = phone ? phone.trim() : null;
+
+        if (!/^\d{10}$/.test(cleanPhone)) {
+    return res.status(400).json({
+        message: 'Please enter a valid 10-digit Indian mobile number.'
+    });
+}
+        const cleanCity = city ? city.trim() : null;
+
+       if (role !== 'admin' && !cleanCity) {
+    return res.status(400).json({
+        message: 'City is required.'
+    });
+}
+
+if ((role === 'restaurant' || role === 'ngo') && !cleanOrganizationName) {
+    return res.status(400).json({
+        message: role === 'restaurant'
+            ? 'Restaurant name is required.'
+            : 'Organization name is required.'
+    });
+}
 
         connection.beginTransaction((error) => {
             if (error) {
@@ -115,36 +136,39 @@ app.post('/api/register', async (req, res) => {
 
             if (role === 'restaurant') {
                 profileTable = 'Restaurant';
-                profileColumns = 'Restaurant_Name, Owner_Name, Phone, Email';
+                profileColumns = 'Restaurant_Name, Owner_Name, Phone, Email, City';
                 profileValues = [
-                    cleanName,
+                    cleanOrganizationName,
                     cleanName,
                     cleanPhone,
-                    cleanEmail
+                    cleanEmail,
+                    cleanCity
                 ];
                 profileIdColumn = 'Restaurant_ID';
 
             } else if (role === 'ngo') {
                 profileTable = 'NGO';
-                profileColumns = 'NGO_Name, Contact_Person, Phone, Email';
+                profileColumns = 'NGO_Name, Contact_Person, Phone, Email, City';
                 profileValues = [
-                    cleanName,
+                    cleanOrganizationName,
                     cleanName,
                     cleanPhone,
-                    cleanEmail
+                    cleanEmail,
+                    cleanCity
                 ];
                 profileIdColumn = 'NGO_ID';
 
-            } else {
-                profileTable = 'Volunteer';
-                profileColumns = 'Volunteer_Name, Phone, Email';
-                profileValues = [
-                    cleanName,
-                    cleanPhone,
-                    cleanEmail
-                ];
-                profileIdColumn = 'Volunteer_ID';
-            }
+            }  else {
+    profileTable = 'Volunteer';
+    profileColumns = 'Volunteer_Name, Phone, Email, City';
+    profileValues = [
+        cleanName,
+        cleanPhone,
+        cleanEmail,
+        cleanCity
+    ];
+    profileIdColumn = 'Volunteer_ID';
+}
 
             const placeholders = profileValues.map(() => '?').join(', ');
 
@@ -326,26 +350,33 @@ app.get(
     }
 );
 
-// Get donations for the logged-in restaurant
+
+// Get profile details for the logged-in restaurant
 app.get(
-    '/api/restaurant/donations',
+    '/api/restaurant/profile',
     verifyToken,
     verifyRole('restaurant'),
     (req, res) => {
 
         connection.query(
-            `SELECT * FROM Food_Donation
-             WHERE Restaurant_ID = ?
-             ORDER BY Donation_Date DESC`,
+            `SELECT Restaurant_Name, Owner_Name, Phone, Email, City
+             FROM Restaurant
+             WHERE Restaurant_ID = ?`,
             [req.user.restaurantId],
             (error, results) => {
                 if (error) {
                     return res.status(500).json({
-                        message: 'Could not fetch donations.'
+                        message: 'Could not fetch restaurant profile.'
                     });
                 }
 
-                res.json(results);
+                if (results.length === 0) {
+                    return res.status(404).json({
+                        message: 'Restaurant profile not found.'
+                    });
+                }
+
+                res.json(results[0]);
             }
         );
     }
@@ -466,6 +497,36 @@ app.get(
 );
 
 
+app.get(
+    '/api/ngo/profile',
+    verifyToken,
+    verifyRole('ngo'),
+    (req, res) => {
+
+        connection.query(
+            `SELECT NGO_Name, Contact_Person, Phone, Email, City
+             FROM NGO
+             WHERE NGO_ID = ?`,
+            [req.user.ngoId],
+            (error, results) => {
+                if (error) {
+                    return res.status(500).json({
+                        message: 'Could not fetch NGO profile.'
+                    });
+                }
+
+                if (results.length === 0) {
+                    return res.status(404).json({
+                        message: 'NGO profile not found.'
+                    });
+                }
+
+                res.json(results[0]);
+            }
+        );
+    }
+);
+
 app.post(
     '/api/ngo/requests',
     verifyToken,
@@ -580,9 +641,26 @@ app.get(
     verifyRole('admin'),
     (req, res) => {
         connection.query(
-            `SELECT User_ID, Full_Name, Email, Role, Is_Active
-             FROM Users
-             ORDER BY Created_At DESC`,
+            `SELECT
+    Users.User_ID,
+    Users.Full_Name,
+    Users.Email,
+    Users.Role,
+    Users.Is_Active,
+    CASE
+        WHEN Users.Role = 'Volunteer' THEN Volunteer.City
+        WHEN Users.Role = 'Restaurant' THEN Restaurant.City
+        WHEN Users.Role = 'NGO' THEN NGO.City
+        ELSE NULL
+    END AS City
+FROM Users
+LEFT JOIN Volunteer
+    ON Users.Volunteer_ID = Volunteer.Volunteer_ID
+LEFT JOIN Restaurant
+    ON Users.Restaurant_ID = Restaurant.Restaurant_ID
+LEFT JOIN NGO
+    ON Users.NGO_ID = NGO.NGO_ID
+ORDER BY Users.Created_At DESC`,
             (error, results) => {
                 if (error) {
                     console.log(error);
@@ -936,7 +1014,8 @@ app.get(
                 Food_Donation.Food_Name,
                 Food_Donation.Quantity,
                 Food_Donation.Unit,
-                Restaurant.Restaurant_Name
+                Restaurant.Restaurant_Name,
+Restaurant.City AS Restaurant_City
             FROM NGO_Request
             INNER JOIN NGO
                 ON NGO_Request.NGO_ID = NGO.NGO_ID
@@ -1001,6 +1080,7 @@ app.put(
         );
     }
 );
+
 
 
 app.post(
@@ -1130,19 +1210,48 @@ app.post(
                                                 });
                                             }
 
-                                            connection.commit((error) => {
-                                                if (error) {
-                                                    return connection.rollback(() => {
-                                                        res.status(500).json({
-                                                            message: 'Could not save completion.'
+                                            connection.query(
+                                                `UPDATE Volunteer
+                                                 SET Availability_Status = CASE
+                                                     WHEN EXISTS (
+                                                         SELECT 1
+                                                         FROM Volunteer_Assignment
+                                                         WHERE Volunteer_ID = ?
+                                                           AND Status IN ('Assigned', 'Picked Up', 'Out for Delivery')
+                                                     )
+                                                     THEN 'Assigned'
+                                                     ELSE 'Available'
+                                                 END
+                                                 WHERE Volunteer_ID = ?`,
+                                                [
+                                                    req.user.volunteerId,
+                                                    req.user.volunteerId
+                                                ],
+                                                (error) => {
+                                                    if (error) {
+                                                        return connection.rollback(() => {
+                                                            console.log(error);
+                                                            res.status(500).json({
+                                                                message: 'Could not update volunteer availability.'
+                                                            });
+                                                        });
+                                                    }
+
+                                                    connection.commit((error) => {
+                                                        if (error) {
+                                                            return connection.rollback(() => {
+                                                                res.status(500).json({
+                                                                    message: 'Could not save completion.'
+                                                                });
+                                                            });
+                                                        }
+
+                                                        res.json({
+                                                            message: 'Delivery completed and distribution recorded!'
                                                         });
                                                     });
                                                 }
-
-                                                res.json({
-                                                    message: 'Delivery completed and distribution recorded!'
-                                                });
-                                            });
+                                            );
                                         }
                                     );
                                 }
@@ -1155,10 +1264,12 @@ app.post(
     }
 );
 
+    
+
  app.post(
     '/api/admin/assignments',
     (req, res, next) => {
-        console.log('ASSIGNMENT REQUEST REACHED');
+        
         next();
     },
     verifyToken,
@@ -1173,9 +1284,18 @@ app.post(
         }
 
         connection.query(
-            `SELECT Donation_ID, NGO_ID, Status
-             FROM NGO_Request
-             WHERE Request_ID = ? AND Status = 'Approved'`,
+            `SELECT
+    NGO_Request.Donation_ID,
+    NGO_Request.NGO_ID,
+    NGO_Request.Status,
+    Restaurant.City AS Restaurant_City
+FROM NGO_Request
+JOIN Food_Donation
+    ON NGO_Request.Donation_ID = Food_Donation.Donation_ID
+JOIN Restaurant
+    ON Food_Donation.Restaurant_ID = Restaurant.Restaurant_ID
+WHERE NGO_Request.Request_ID = ?
+AND NGO_Request.Status = 'Approved'`,
             [requestId],
             (error, requests) => {
                 if (error) {
@@ -1189,9 +1309,10 @@ app.post(
                 const donationId = requests[0].Donation_ID;
 
                 connection.query(
-                    `SELECT Volunteer_ID
-                     FROM Volunteer
-                     WHERE Volunteer_ID = ? AND Availability_Status = 'Available'`,
+                    `SELECT Volunteer_ID, City
+FROM Volunteer
+WHERE Volunteer_ID = ?
+AND Availability_Status = 'Available'`,
                     [volunteerId],
                     (error, volunteers) => {
                         if (error) {
@@ -1201,6 +1322,21 @@ app.post(
                         if (volunteers.length === 0) {
                             return res.status(400).json({ message: 'Volunteer is not available.' });
                         }
+                        
+                        if (!requests[0].Restaurant_City || !volunteers[0].City) {
+    return res.status(400).json({
+        message: 'Restaurant or volunteer city is missing.'
+    });
+}
+
+if (
+    requests[0].Restaurant_City.trim().toLowerCase() !==
+    volunteers[0].City.trim().toLowerCase()
+) {
+    return res.status(400).json({
+        message: 'Volunteer must belong to the same city as the restaurant.'
+    });
+}
 
                         connection.query(
                             `SELECT Assignment_ID
@@ -1258,7 +1394,7 @@ app.get(
     verifyRole('admin'),
     (req, res) => {
         connection.query(
-            `SELECT Volunteer_ID, Volunteer_Name
+            `SELECT Volunteer_ID, Volunteer_Name,City
              FROM Volunteer
              WHERE Availability_Status = 'Available'`,
             (error, results) => {

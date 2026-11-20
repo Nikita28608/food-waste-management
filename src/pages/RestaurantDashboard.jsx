@@ -14,6 +14,7 @@ const heroImage =
 
 function RestaurantDashboard() {
   const [donations, setDonations] = useState([])
+  const [profile, setProfile] = useState(null)
   useEffect(() => {
   fetch('http://localhost:5000/api/restaurant/donations', {
     headers: {
@@ -36,6 +37,19 @@ function RestaurantDashboard() {
       }
     })
     .catch(error => console.error('Error fetching donations:', error))
+}, [])
+
+useEffect(() => {
+  fetch('http://localhost:5000/api/restaurant/profile', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      setProfile(data)
+    })
+    .catch(error => console.error('Error fetching restaurant profile:', error))
 }, [])
 
   const [showForm, setShowForm] = useState(false)
@@ -392,13 +406,23 @@ const handleSubmit = async (event) => {
           </div>
         </section>
 
-        <section className="fc-profile-panel" id="restaurant-profile">
-          <h2>Restaurant Profile</h2>
-          <p>
-            This is a frontend demo. Your restaurant account details will
-            appear here after backend integration.
-          </p>
-        </section>
+        
+<section className="fc-profile-panel" id="restaurant-profile">
+  <h2>Restaurant Profile</h2>
+
+  {profile ? (
+    <div>
+      <p><strong>Restaurant Name:</strong> {profile.Restaurant_Name}</p>
+      <p><strong>Owner Name:</strong> {profile.Owner_Name}</p>
+      <p><strong>Phone:</strong> {profile.Phone}</p>
+      <p><strong>Email:</strong> {profile.Email}</p>
+      <p><strong>City:</strong> {profile.City}</p>
+    </div>
+  ) : (
+    <p>Loading restaurant profile...</p>
+  )}
+</section>
+
 
         <footer className="fc-dash-footer">
           FoodConnect · Rescue food. Reduce waste. Nourish communities.

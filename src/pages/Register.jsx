@@ -8,8 +8,10 @@ function Register() {
 
   const [role, setRole] = useState('restaurant')
   const [name, setName] = useState('')
+  const [organizationName, setOrganizationName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [city, setCity] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -21,12 +23,24 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false)
     console.log('REGISTER BUTTON CLICKED!');
     event.preventDefault()
     setError('')
+const phonePattern = /^[6-9]\d{9}$/
 
-    if (!name.trim() || !email.trim() || !password || !confirmPassword) {
-      setError('Please fill in all required fields.')
-      return
-    }
+if (!phonePattern.test(phone.trim())) {
+  setError('Please enter a valid 10-digit Indian mobile number.')
+  return
+}
 
+  if (
+  !name.trim() ||
+  ((role === 'restaurant' || role === 'ngo') && !organizationName.trim()) ||
+  !email.trim() ||
+  !city.trim() ||
+  !password ||
+  !confirmPassword
+) {
+  setError('Please fill in all required fields.')
+  return
+}
     if (password.length < 6) {
       setError('Your password must contain at least 6 characters.')
       return
@@ -47,8 +61,10 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false)
         },
         body: JSON.stringify({
           name: name.trim(),
+          organizationName: organizationName.trim(),
           email: email.trim(),
           phone: phone.trim() || null,
+          city: city.trim() || null,
           password: password,
           role: role,
         }),
@@ -129,19 +145,42 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false)
               <option value="volunteer">Volunteer</option>
             </select>
 
-            <label htmlFor="register-name">
-              Full name / Organisation name *
-            </label>
+            
+{(role === 'restaurant' || role === 'ngo') && (
+  <>
+    <label htmlFor="register-organization">
+      {role === 'restaurant' ? 'Restaurant Name *' : 'Organization Name *'}
+    </label>
 
-            <input
-              id="register-name"
-              type="text"
-              placeholder="Enter your name"
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              required
-            />
+    <input
+      id="register-organization"
+      type="text"
+      placeholder={role === 'restaurant' ? 'Enter restaurant name' : 'Enter organization name'}
+      value={organizationName}
+      onChange={(event) => setOrganizationName(event.target.value)}
+      required
+    />
+  </>
+)}
+
+<label htmlFor="register-name">
+  {role === 'restaurant'
+    ? 'Owner Name *'
+    : role === 'ngo'
+      ? 'Contact Person *'
+      : 'Volunteer Name *'}
+</label>
+
+<input
+  id="register-name"
+  type="text"
+  placeholder="Enter your name"
+  autoComplete="name"
+  value={name}
+  onChange={(event) => setName(event.target.value)}
+  required
+/>
+
 
             <label htmlFor="register-email">Email address *</label>
 
@@ -156,19 +195,36 @@ const [showConfirmPassword, setShowConfirmPassword] = useState(false)
             />
 
             <label htmlFor="register-phone">
-              Phone number <span className="fc-register-optional">(optional)</span>
-            </label>
+  Phone Number *
+</label>
 
-            <input
-              id="register-phone"
-              type="tel"
-              placeholder="Enter your phone number"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-            />
+<input
+  id="register-phone"
+  type="tel"
+  placeholder="Enter your phone number"
+  autoComplete="tel"
+  value={phone}
+  onChange={(event) => setPhone(event.target.value)}
+  required
+/>
+            
+    
 
-            <label htmlFor="register-password">Create password *</label>
+<label htmlFor="register-city">
+  City <span className="fc-register-optional">(required)</span>
+</label>
+
+<input
+  id="register-city"
+  type="text"
+  placeholder="Enter your city"
+  autoComplete="address-level2"
+  value={city}
+  onChange={(event) => setCity(event.target.value)}
+  required
+/>
+            
+<label htmlFor="register-password">Create password *</label>
 
             
 

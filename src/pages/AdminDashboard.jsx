@@ -341,6 +341,7 @@ useEffect(() => {
           role: user.Role.toLowerCase() === 'ngo'
   ? 'NGO'
   : user.Role.charAt(0).toUpperCase() + user.Role.slice(1),
+  city: user.City || '-',
           status: Number(user.Is_Active) === 1 ? 'Active' : 'Pending'
         })))
       }
@@ -622,6 +623,7 @@ useEffect(() => {
                   <tr>
                     <th>User</th>
                     <th>Role</th>
+                    <th>City</th>
                     <th>Status</th>
                     <th>Action</th>
                   </tr>
@@ -634,6 +636,7 @@ useEffect(() => {
                         <small className="fc-admin-cell-subtitle">{user.email}</small>
                       </td>
                       <td>{user.role}</td>
+                      <td>{['Volunteer', 'Restaurant', 'NGO'].includes(user.role) ? user.city : '-'}</td>
                       <td>
                         <span className={`fc-status-pill ${user.status === 'Active' ? 'fc-status-completed' : 'fc-status-assigned'}`}>
                           {user.status}
@@ -651,7 +654,7 @@ useEffect(() => {
                   ))}
                   {filteredUsers.length === 0 && (
                     <tr>
-                      <td colSpan="4" className="fc-admin-no-results">
+                      <td colSpan="5" className="fc-admin-no-results">
                         No users match your search.
                       </td>
                     </tr>
@@ -808,15 +811,20 @@ useEffect(() => {
                     }}
                   >
                     <option value="">Assign Volunteer</option>
-                    {volunteers.map(volunteer => (
-                      <option
-                        key={volunteer.Volunteer_ID}
-                        value={volunteer.Volunteer_ID}
-                      >
-                        {volunteer.Volunteer_Name}
-                      </option>
-                    ))}
-                  </select>
+                  {volunteers
+  .filter(volunteer =>
+    volunteer.City?.trim().toLowerCase() ===
+    item.Restaurant_City?.trim().toLowerCase()
+  )
+  .map(volunteer => (
+    <option
+      key={volunteer.Volunteer_ID}
+      value={volunteer.Volunteer_ID}
+    >
+      {volunteer.Volunteer_Name} ({volunteer.City})
+    </option>
+  ))}
+</select>
                 ) : (
                   item.Status
                 )}

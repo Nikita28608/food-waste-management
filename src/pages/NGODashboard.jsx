@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 function NGODashboard() {
   const [availableFood, setAvailableFood] = useState([])
 const [requests, setRequests] = useState([])
+const [profile, setProfile] = useState(null)
 useEffect(() => {
   fetch('http://localhost:5000/api/ngo/requests', {
     headers: {
@@ -29,6 +30,18 @@ useEffect(() => {
     .catch(error => console.error('Error fetching requests:', error))
 }, [])
   const [notice, setNotice] = useState('')
+  useEffect(() => {
+  fetch('http://localhost:5000/api/ngo/profile', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      setProfile(data)
+    })
+    .catch(error => console.error('Error fetching NGO profile:', error))
+}, [])
   const [activeTab, setActiveTab] = useState('available')
 
   
@@ -330,13 +343,23 @@ const handleRequest = async (food) => {
           </div>
         </section>
 
-        <section className="fc-profile-panel" id="ngo-profile">
-          <h2>NGO Profile</h2>
-          <p>
-            Your organization details will be displayed here after backend
-            integration. These requests currently exist only in frontend state.
-          </p>
-        </section>
+       
+<section className="fc-profile-panel" id="ngo-profile">
+  <h2>NGO Profile</h2>
+
+  {profile ? (
+    <div>
+      <p><strong>NGO Name:</strong> {profile.NGO_Name}</p>
+      <p><strong>Contact Person:</strong> {profile.Contact_Person}</p>
+      <p><strong>Phone:</strong> {profile.Phone}</p>
+      <p><strong>Email:</strong> {profile.Email}</p>
+      <p><strong>City:</strong> {profile.City}</p>
+    </div>
+  ) : (
+    <p>Loading NGO profile...</p>
+  )}
+</section>
+
 
         <footer className="fc-dash-footer">
           FoodConnect · Connecting food donors with communities.
