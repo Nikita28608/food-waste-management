@@ -1,42 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
-const initialAssignments = [
-  {
-    id: 1,
-    food: 'Fresh Vegetable Meals',
-    quantity: '20 kg',
-    pickup: 'MI Road, Jaipur',
-    delivery: 'Community Distribution Point, Jaipur',
-    time: 'Today, 8:00 PM',
-    status: 'Assigned',
-    image:
-      'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 2,
-    food: 'Bread & Bakery Items',
-    quantity: '50 packets',
-    pickup: 'Mansarovar, Jaipur',
-    delivery: 'Community Food Centre, Jaipur',
-    time: 'Today, 8:30 PM',
-    status: 'Picked Up',
-    image:
-      'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: 3,
-    food: 'Fresh Fruit Boxes',
-    quantity: '15 boxes',
-    pickup: 'Vaishali Nagar, Jaipur',
-    delivery: 'Community Distribution Point, Jaipur',
-    time: 'Today, 9:00 PM',
-    status: 'Out for Delivery',
-    image:
-      'https://images.unsplash.com/photo-1610832958506-aa56368176cf?auto=format&fit=crop&w=800&q=80',
-  },
-
-]
 
 const statusSteps = [
   'Assigned',
@@ -86,6 +50,10 @@ useEffect(() => {
     return total + (Number.isNaN(quantity) ? 0 : quantity)
   }, 0)
 
+const peopleHelped = completed.reduce(
+  (total, item) => total + (Number(item.People_Served) || 0),
+  0
+)
 
 const updateStatus = async (id) => {
   const assignment = assignments.find(
@@ -197,9 +165,11 @@ const completeDelivery = async (event) => {
   }
 
   const logout = () => {
+    localStorage.removeItem('foodconnectToken')
     localStorage.removeItem('foodconnectRole')
+    localStorage.removeItem('foodconnectName')
     window.location.href = '/'
-  }
+}
 
   return (
     <div className="fc-dashboard-shell">
@@ -400,9 +370,9 @@ const completeDelivery = async (event) => {
             <div className="fc-stat-icon">♡</div>
             <span>People Helped</span>
             <br/>
-            <strong>—</strong>
-            <br/>
-            <small>Impact tracking not connected</small>
+            <strong>{peopleHelped}</strong>
+<br />
+<small>People reached through your deliveries</small>
           </div>
         </section>
 

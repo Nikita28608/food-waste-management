@@ -1,12 +1,15 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 
 function Login() {
   const navigate = useNavigate()
   const [role, setRole] = useState('restaurant')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
 
   const roleRoutes = {
@@ -111,15 +114,35 @@ const handleSubmit = async (event) => {
             />
 
             <label htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              placeholder="Enter your password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
+
+<div style={{ position: 'relative' }}>
+  <input
+    id="login-password"
+    type={showPassword ? 'text' : 'password'}
+    placeholder="Enter your password"
+    autoComplete="current-password"
+    value={password}
+    onChange={(event) => setPassword(event.target.value)}
+    required
+    style={{ paddingRight: '45px' }}
+  />
+
+  <button
+    type="button"
+    onClick={() => setShowPassword(!showPassword)}
+    style={{
+      position: 'absolute',
+      right: '12px',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      border: 'none',
+      background: 'transparent',
+      cursor: 'pointer'
+    }}
+  >
+    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+  </button>
+</div>
 
             {error && (
               <p className="fc-auth-error" role="alert">

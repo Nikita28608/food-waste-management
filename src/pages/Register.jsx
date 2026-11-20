@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 
 function Register() {
   const navigate = useNavigate()
@@ -11,6 +12,8 @@ function Register() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -167,32 +170,72 @@ function Register() {
 
             <label htmlFor="register-password">Create password *</label>
 
-            <input
-              id="register-password"
-              type="password"
-              placeholder="At least 6 characters"
-              autoComplete="new-password"
-              minLength={6}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
+            
+
+<div style={{ position: 'relative' }}>
+  <input
+    id="register-password"
+    type={showPassword ? 'text' : 'password'}
+    placeholder="At least 6 characters"
+    autoComplete="new-password"
+    minLength={6}
+    value={password}
+    onChange={(event) => setPassword(event.target.value)}
+    required
+    style={{ paddingRight: '45px' }}
+  />
+
+  <button
+    type="button"
+    onClick={() => setShowPassword(!showPassword)}
+    style={{
+      position: 'absolute',
+      right: '12px',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      border: 'none',
+      background: 'transparent',
+      cursor: 'pointer'
+    }}
+  >
+    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+  </button>
+</div>
 
             <label htmlFor="register-confirm-password">
               Confirm password *
             </label>
 
-            <input
-              id="register-confirm-password"
-              type="password"
-              placeholder="Enter your password again"
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(event) =>
-                setConfirmPassword(event.target.value)
-              }
-              required
-            />
+           
+
+<div style={{ position: 'relative' }}>
+  <input
+    id="register-confirm-password"
+    type={showConfirmPassword ? 'text' : 'password'}
+    placeholder="Enter your password again"
+    autoComplete="new-password"
+    value={confirmPassword}
+    onChange={(event) => setConfirmPassword(event.target.value)}
+    required
+    style={{ paddingRight: '45px' }}
+  />
+
+  <button
+    type="button"
+    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+    style={{
+      position: 'absolute',
+      right: '12px',
+      top: '50%',
+      transform: 'translateY(-50%)',
+      border: 'none',
+      background: 'transparent',
+      cursor: 'pointer'
+    }}
+  >
+    {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+  </button>
+</div>
 
             {error && (
               <p className="fc-auth-error" role="alert">

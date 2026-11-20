@@ -209,8 +209,7 @@ useEffect(() => {
 
 const updateDonationStatus = async (id, nextStatus) => {
   try {
-    const response = await fetch(
-      `http://localhost:5000/api/admin/donations/${id}/status`,
+    const response = await fetch(`http://localhost:5000/api/admin/donations/${id}/status`,
       {
         method: 'PUT',
         headers: {
@@ -314,9 +313,11 @@ const assignVolunteer = async (requestId, volunteerId) => {
   }
 
   const logout = () => {
+    localStorage.removeItem('foodconnectToken')
     localStorage.removeItem('foodconnectRole')
+    localStorage.removeItem('foodconnectName')
     window.location.href = '/'
-  }
+}
 
   const donationStatusClass = (status) => {
     if (status === 'Delivered') return 'fc-status-completed'
@@ -324,6 +325,28 @@ const assignVolunteer = async (requestId, volunteerId) => {
     if (status === 'Requested') return 'fc-status-transit'
     return 'fc-status-assigned'
   }
+useEffect(() => {
+  fetch('http://localhost:5000/api/admin/users', {
+    headers: {
+      Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
+    }
+  })
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data)) {
+        setUsers(data.map(user => ({
+          id: user.User_ID,
+          name: user.Full_Name,
+          email: user.Email,
+          role: user.Role.toLowerCase() === 'ngo'
+  ? 'NGO'
+  : user.Role.charAt(0).toUpperCase() + user.Role.slice(1),
+          status: Number(user.Is_Active) === 1 ? 'Active' : 'Pending'
+        })))
+      }
+    })
+    .catch(error => console.error('Error fetching users:', error))
+}, [])
 
   return (
     <div className="fc-dashboard-shell">
@@ -458,41 +481,7 @@ const assignVolunteer = async (requestId, volunteerId) => {
   </div>
 </section>
 
-            <section className="fc-dash-stats">
-              <div className="fc-stat-card">
-                <div className="fc-stat-icon">♙</div>
-                <span>Registered Users</span>
-                <br/>
-                <strong>{users.length}</strong>
-                <br/>
-                <small>Across all user roles</small>
-                
-              </div>
-              <div className="fc-stat-card">
-                <div className="fc-stat-icon">✓</div>
-                <span>Active Users</span>
-                <br/>
-                <strong>{activeUsers}</strong>
-                <br/>
-                <small>Currently marked active</small>
-              </div>
-              <div className="fc-stat-card">
-                <div className="fc-stat-icon">♡</div>
-                <span>Total Donations</span>
-                <br/>
-                <strong>{donations.length}</strong>
-                <br/>
-                <small>Sample donation records</small>
-              </div>
-              <div className="fc-stat-card">
-                <div className="fc-stat-icon">◷</div>
-                <span>Awaiting Action</span>
-                <br/>
-                <strong>{pendingDonations + pendingUsers}</strong>
-                <br/>
-                <small>Pending demo records</small>
-              </div>
-            </section>
+           
 
             <div className="fc-admin-overview-grid">
               <section className="fc-dash-panel">
@@ -853,7 +842,7 @@ const assignVolunteer = async (requestId, volunteerId) => {
             <div className="fc-panel-heading">
               <div>
                 <h2>Platform Activity</h2>
-                <p>Example events to illustrate an admin activity feed.</p>
+                <p>Recent updates and activities across FoodConnect.</p>
               </div>
             </div>
 

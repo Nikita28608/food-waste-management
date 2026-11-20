@@ -131,10 +131,12 @@ const handleRequest = async (food) => {
 
           <button
             className="fc-side-link"
-            onClick={() => {
-              localStorage.removeItem('foodconnectRole')
-              window.location.href = '/'
-            }}
+           onClick={() => {
+  localStorage.removeItem('foodconnectToken')
+  localStorage.removeItem('foodconnectRole')
+  localStorage.removeItem('foodconnectName')
+  window.location.href = '/'
+}}
           >
             <span>↪</span> Logout
           </button>

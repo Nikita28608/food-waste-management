@@ -47,15 +47,7 @@ function verifyRole(allowedRole) {
 app.use(cors());
 app.use(express.json());
 
-app.use((req, res, next) => {
-    console.log('REQUEST RECEIVED:', req.method, req.url);
-    next();
-});
 
-app.use((req, res, next) => {
-    console.log('REQUEST RECEIVED:', req.method, req.url);
-    next();
-});
 
 // Use a strong secret from an environment variable before deployment.
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -251,7 +243,7 @@ app.post('/api/login', (req, res) => {
     }
 
     connection.query(
-        'SELECT * FROM Users WHERE Email = ? AND Role = ? AND Is_Active = 1',
+        'SELECT * FROM Users WHERE Email = ? AND Role = ?',
         [email.trim().toLowerCase(), role],
         async (error, results) => {
             if (error) {
@@ -280,6 +272,12 @@ app.post('/api/login', (req, res) => {
                     message: 'Invalid email or password.'
                 });
             }
+
+            if (Number(user.Is_Active) !== 1) {
+    return res.status(403).json({
+        message: 'Your account is inactive. Please contact the Admin.'
+    });
+}
 
             const token = jwt.sign(
     {
@@ -836,6 +834,7 @@ app.get(
                 Food_Donation.Food_Name,
                 Food_Donation.Quantity,
                 Food_Donation.Unit,
+                Distribution.People_Served,
                 Restaurant.Restaurant_Name,
                 Restaurant.Address AS Pickup_Address,
                 Restaurant.City AS Pickup_City,
@@ -847,6 +846,9 @@ app.get(
                 ON Volunteer_Assignment.Donation_ID = Food_Donation.Donation_ID
             INNER JOIN Restaurant
                 ON Food_Donation.Restaurant_ID = Restaurant.Restaurant_ID
+                LEFT JOIN Distribution
+    ON Food_Donation.Donation_ID = Distribution.Donation_ID
+    AND Volunteer_Assignment.Volunteer_ID = Distribution.Volunteer_ID
             LEFT JOIN NGO_Request
                 ON Food_Donation.Donation_ID = NGO_Request.Donation_ID
                 AND NGO_Request.Status = 'Approved'
@@ -1248,11 +1250,7 @@ const assignmentRoute = app.router.stack.find(
     layer.route.path === '/api/admin/assignments'
 );
 
-console.log('ASSIGNMENT ROUTE DETAILS:', {
-    path: assignmentRoute?.route?.path,
-    methods: assignmentRoute?.route?.methods,
-    handlers: assignmentRoute?.route?.stack?.length
-});
+
 
 app.get(
     '/api/admin/volunteers',
