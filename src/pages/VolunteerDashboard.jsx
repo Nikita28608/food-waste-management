@@ -20,7 +20,7 @@ const [peopleServed, setPeopleServed] = useState('')
 const [distributionLocation, setDistributionLocation] = useState('')
 
 useEffect(() => {
-  fetch('http://localhost:5000/api/volunteer/assignments', {
+  fetch('https://food-management-t576.vercel.app/api/volunteer/assignments', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -70,7 +70,7 @@ const updateStatus = async (id) => {
 
   try {
     const response = await fetch(
-      `http://localhost:5000/api/volunteer/assignments/${id}/status`,
+      `https://food-management-t576.vercel.app/api/volunteer/assignments/${id}/status`,
       {
         method: 'PUT',
         headers: {
@@ -109,7 +109,7 @@ const completeDelivery = async (event) => {
 
   try {
     const response = await fetch(
-      `http://localhost:5000/api/volunteer/assignments/${selectedAssignmentId}/complete`,
+      `https://food-management-t576.vercel.app/api/volunteer/assignments/${selectedAssignmentId}/complete`,
       {
         method: 'POST',
         headers: {

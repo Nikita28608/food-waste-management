@@ -9,7 +9,7 @@ function NGODashboard() {
 const [requests, setRequests] = useState([])
 const [profile, setProfile] = useState(null)
 useEffect(() => {
-  fetch('http://localhost:5000/api/ngo/requests', {
+  fetch('https://food-management-t576.vercel.app/api/ngo/requests', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -31,7 +31,7 @@ useEffect(() => {
 }, [])
   const [notice, setNotice] = useState('')
   useEffect(() => {
-  fetch('http://localhost:5000/api/ngo/profile', {
+  fetch('https://food-management-t576.vercel.app/api/ngo/profile', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -57,7 +57,7 @@ const handleRequest = async (food) => {
 
   try {
     const response = await fetch(
-      'http://localhost:5000/api/ngo/requests',
+      'https://food-management-t576.vercel.app/api/ngo/requests',
       {
         method: 'POST',
         headers: {

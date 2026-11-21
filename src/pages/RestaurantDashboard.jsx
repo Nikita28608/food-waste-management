@@ -16,7 +16,7 @@ function RestaurantDashboard() {
   const [donations, setDonations] = useState([])
   const [profile, setProfile] = useState(null)
   useEffect(() => {
-  fetch('http://localhost:5000/api/restaurant/donations', {
+  fetch('https://food-management-t576.vercel.app/api/restaurant/donations', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -40,7 +40,7 @@ function RestaurantDashboard() {
 }, [])
 
 useEffect(() => {
-  fetch('http://localhost:5000/api/restaurant/profile', {
+  fetch('https://food-management-t576.vercel.app/api/restaurant/profile', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -104,7 +104,7 @@ const handleSubmit = async (event) => {
     console.log('PUBLISH BUTTON CLICKED')
 
     const response = await fetch(
-      'http://localhost:5000/api/restaurant/donations',
+      'https://food-management-t576.vercel.app/api/restaurant/donations',
       {
         method: 'POST',
         headers: {
