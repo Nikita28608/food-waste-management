@@ -16,7 +16,7 @@ function RestaurantDashboard() {
   const [donations, setDonations] = useState([])
   const [profile, setProfile] = useState(null)
   useEffect(() => {
-  fetch('${import.meta.env.VITE_API_URL}/api/restaurant/donations', {
+  fetch(`${import.meta.env.VITE_API_URL}/api/restaurant/donations`, {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -40,7 +40,7 @@ function RestaurantDashboard() {
 }, [])
 
 useEffect(() => {
-  fetch('${import.meta.env.VITE_API_URL}/api/restaurant/profile', {
+  fetch(`${import.meta.env.VITE_API_URL}/api/restaurant/profile`, {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -104,7 +104,7 @@ const handleSubmit = async (event) => {
     console.log('PUBLISH BUTTON CLICKED')
 
     const response = await fetch(
-      '${import.meta.env.VITE_API_URL}/api/restaurant/donations',
+      `${import.meta.env.VITE_API_URL}/api/restaurant/donations`,
       {
         method: 'POST',
         headers: {

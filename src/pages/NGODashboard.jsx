@@ -9,7 +9,7 @@ function NGODashboard() {
 const [requests, setRequests] = useState([])
 const [profile, setProfile] = useState(null)
 useEffect(() => {
-  fetch('${import.meta.env.VITE_API_URL}/api/ngo/requests', {
+  fetch(`${import.meta.env.VITE_API_URL}/api/ngo/requests`, {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -31,7 +31,7 @@ useEffect(() => {
 }, [])
   const [notice, setNotice] = useState('')
   useEffect(() => {
-  fetch('${import.meta.env.VITE_API_URL}/api/ngo/profile', {
+  fetch(`${import.meta.env.VITE_API_URL}/api/ngo/profile`, {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -57,7 +57,7 @@ const handleRequest = async (food) => {
 
   try {
     const response = await fetch(
-      '${import.meta.env.VITE_API_URL}/api/ngo/requests',
+      `${import.meta.env.VITE_API_URL}/api/ngo/requests`,
       {
         method: 'POST',
         headers: {

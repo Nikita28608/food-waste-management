@@ -20,7 +20,7 @@ const [peopleServed, setPeopleServed] = useState('')
 const [distributionLocation, setDistributionLocation] = useState('')
 
 useEffect(() => {
-  fetch('${import.meta.env.VITE_API_URL}/api/volunteer/assignments', {
+  fetch(`${import.meta.env.VITE_API_URL}/api/volunteer/assignments`, {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
