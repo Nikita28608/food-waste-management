@@ -11,6 +11,8 @@ function Feedback() {
   })
 
   const [submitted, setSubmitted] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -21,8 +23,30 @@ function Feedback() {
     }))
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  
+async function handleSubmit(event) {
+  event.preventDefault()
+  setErrorMessage('')
+  setIsSubmitting(true)
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/api/feedback`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      }
+    )
+
+    const result = await response.json()
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Could not submit feedback.')
+    }
+
     setSubmitted(true)
 
     setFormData({
@@ -32,7 +56,13 @@ function Feedback() {
       rating: '',
       message: '',
     })
+  } catch (error) {
+    setErrorMessage(error.message || 'Something went wrong. Please try again.')
+  } finally {
+    setIsSubmitting(false)
   }
+}
+
 
   return (
     <main className="fc-feedback-page">
@@ -194,8 +224,14 @@ function Feedback() {
                   />
                 </div>
 
-                <button type="submit" className="fc-feedback-button">
-                  Submit Feedback <span aria-hidden="true">→</span>
+                {errorMessage && (
+                  <p role="alert" style={{ color: 'red' }}>
+                  {errorMessage}
+                  </p>
+                  )}
+
+                <button type="submit" className="fc-feedback-button" disabled={isSubmitting} >
+                {isSubmitting ? 'Submitting...' : 'Submit Feedback'} <span aria-hidden="true">→</span>
                 </button>
 
                 <p className="fc-feedback-note">

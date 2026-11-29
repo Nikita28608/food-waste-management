@@ -1443,6 +1443,57 @@ app.get(
     }
 );
 
+
+
+ // Save feedback to database
+app.post('/api/feedback', (req, res) => {
+    const { name, email, role, rating, message } = req.body;
+
+    const numericRating = Number(rating);
+
+    if (
+        !name?.trim() ||
+        !email?.trim() ||
+        !role?.trim() ||
+        !message?.trim() ||
+        !Number.isInteger(numericRating) ||
+        numericRating < 1 ||
+        numericRating > 5
+    ) {
+        return res.status(400).json({
+            message: 'Please fill in all fields with valid details.'
+        });
+    }
+
+    connection.query(
+        `INSERT INTO Feedback (Name, Email, Role, Rating, Message)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+            name.trim(),
+            email.trim(),
+            role.trim(),
+            numericRating,
+            message.trim()
+        ],
+        (error, result) => {
+            if (error) {
+                console.log('FEEDBACK ERROR:', error);
+
+                return res.status(500).json({
+                    message: 'Could not save feedback.'
+                });
+            }
+
+            res.status(201).json({
+                message: 'Thank you! Your feedback has been submitted successfully.',
+                feedbackId: result.insertId
+            });
+        }
+    );
+});
+
+
+
 // Start server
 module.exports = app;
 
