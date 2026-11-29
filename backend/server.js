@@ -63,7 +63,11 @@ app.get('/', (req, res) => {
 app.get('/test-db', (req, res) => {
     connection.query('SELECT 1', (error) => {
         if (error) {
-            res.status(500).send('Database connection failed');
+            console.error('DB test failed:', error.code, error.message);
+
+    res.status(500).json({
+        message: 'Database connection failed'
+    });
         } else {
             res.send('MySQL Database Connected Successfully!');
         }
