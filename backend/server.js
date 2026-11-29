@@ -126,130 +126,142 @@ if ((role === 'restaurant' || role === 'ngo') && !cleanOrganizationName) {
     });
 }
 
-        connection.beginTransaction((error) => {
-            if (error) {
-                return res.status(500).json({
-                    message: 'Registration failed.'
-                });
-            }
+        
+connection.getConnection((connectionError, dbConnection) => {
+    if (connectionError) {
+        console.log('DATABASE CONNECTION ERROR:', connectionError);
+        return res.status(500).json({
+            message: 'Registration failed.'
+        });
+    }
 
-            let profileTable;
-            let profileColumns;
-            let profileValues;
-            let profileIdColumn;
+    dbConnection.beginTransaction((error) => {
+        if (error) {
+            dbConnection.release();
+            return res.status(500).json({
+                message: 'Registration failed.'
+            });
+        }
 
-            if (role === 'restaurant') {
-                profileTable = 'Restaurant';
-                profileColumns = 'Restaurant_Name, Owner_Name, Phone, Email, City';
-                profileValues = [
-                    cleanOrganizationName,
-                    cleanName,
-                    cleanPhone,
-                    cleanEmail,
-                    cleanCity
-                ];
-                profileIdColumn = 'Restaurant_ID';
+        let profileTable;
+        let profileColumns;
+        let profileValues;
 
-            } else if (role === 'ngo') {
-                profileTable = 'NGO';
-                profileColumns = 'NGO_Name, Contact_Person, Phone, Email, City';
-                profileValues = [
-                    cleanOrganizationName,
-                    cleanName,
-                    cleanPhone,
-                    cleanEmail,
-                    cleanCity
-                ];
-                profileIdColumn = 'NGO_ID';
+        if (role === 'restaurant') {
+            profileTable = 'Restaurant';
+            profileColumns = 'Restaurant_Name, Owner_Name, Phone, Email, City';
+            profileValues = [
+                cleanOrganizationName,
+                cleanName,
+                cleanPhone,
+                cleanEmail,
+                cleanCity
+            ];
 
-            }  else {
-    profileTable = 'Volunteer';
-    profileColumns = 'Volunteer_Name, Phone, Email, City';
-    profileValues = [
-        cleanName,
-        cleanPhone,
-        cleanEmail,
-        cleanCity
-    ];
-    profileIdColumn = 'Volunteer_ID';
-}
+        } else if (role === 'ngo') {
+            profileTable = 'NGO';
+            profileColumns = 'NGO_Name, Contact_Person, Phone, Email, City';
+            profileValues = [
+                cleanOrganizationName,
+                cleanName,
+                cleanPhone,
+                cleanEmail,
+                cleanCity
+            ];
 
-            const placeholders = profileValues.map(() => '?').join(', ');
+        } else {
+            profileTable = 'Volunteer';
+            profileColumns = 'Volunteer_Name, Phone, Email, City';
+            profileValues = [
+                cleanName,
+                cleanPhone,
+                cleanEmail,
+                cleanCity
+            ];
+        }
 
-            // First create the profile
-            connection.query(
-                `INSERT INTO ${profileTable} (${profileColumns})
-                 VALUES (${placeholders})`,
-                profileValues,
-                (error, profileResult) => {
+        const placeholders = profileValues.map(() => '?').join(', ');
 
-                    if (error) {
-                        console.log('PROFILE INSERT ERROR:', error);
+        dbConnection.query(
+            `INSERT INTO ${profileTable} (${profileColumns})
+             VALUES (${placeholders})`,
+            profileValues,
+            (error, profileResult) => {
 
-                        return connection.rollback(() => {
-                            res.status(500).json({
-                                message: error.code === 'ER_DUP_ENTRY'
-                                    ? 'This email or phone number is already registered.'
-                                    : 'Could not create profile.'
-                            });
+                if (error) {
+                    console.log('PROFILE INSERT ERROR:', error);
+
+                    return dbConnection.rollback(() => {
+                        dbConnection.release();
+
+                        res.status(500).json({
+                            message: error.code === 'ER_DUP_ENTRY'
+                                ? 'This email or phone number is already registered.'
+                                : 'Could not create profile.'
                         });
-                    }
+                    });
+                }
 
-                    const profileId = profileResult.insertId;
+                const profileId = profileResult.insertId;
 
-                    // Prepare the correct profile ID
-                    const restaurantId = role === 'restaurant' ? profileId : null;
-                    const ngoId = role === 'ngo' ? profileId : null;
-                    const volunteerId = role === 'volunteer' ? profileId : null;
+                const restaurantId = role === 'restaurant' ? profileId : null;
+                const ngoId = role === 'ngo' ? profileId : null;
+                const volunteerId = role === 'volunteer' ? profileId : null;
 
-                    // Now create the user with the profile ID
-                    connection.query(
-                        `INSERT INTO Users
-                        (Full_Name, Email, Password_Hash, Role,
-                         Restaurant_ID, NGO_ID, Volunteer_ID)
-                         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-                        [
-                            cleanName,
-                            cleanEmail,
-                            passwordHash,
-                            role,
-                            restaurantId,
-                            ngoId,
-                            volunteerId
-                        ],
-                        (error) => {
+                dbConnection.query(
+                    `INSERT INTO Users
+                    (Full_Name, Email, Password_Hash, Role,
+                     Restaurant_ID, NGO_ID, Volunteer_ID)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                    [
+                        cleanName,
+                        cleanEmail,
+                        passwordHash,
+                        role,
+                        restaurantId,
+                        ngoId,
+                        volunteerId
+                    ],
+                    (error) => {
 
+                        if (error) {
+                            console.log('USER INSERT ERROR:', error);
+
+                            return dbConnection.rollback(() => {
+                                dbConnection.release();
+
+                                res.status(500).json({
+                                    message: error.code === 'ER_DUP_ENTRY'
+                                        ? 'This email is already registered.'
+                                        : 'Could not create user account.'
+                                });
+                            });
+                        }
+
+                        dbConnection.commit((error) => {
                             if (error) {
-                                console.log('USER INSERT ERROR:', error);
+                                return dbConnection.rollback(() => {
+                                    dbConnection.release();
 
-                                return connection.rollback(() => {
                                     res.status(500).json({
-                                        message: error.code === 'ER_DUP_ENTRY'
-                                            ? 'This email is already registered.'
-                                            : 'Could not create user account.'
+                                        message: 'Registration could not be completed.'
                                     });
                                 });
                             }
 
-                            // Save both records
-                            connection.commit((error) => {
-                                if (error) {
-                                    return connection.rollback(() => {
-                                        res.status(500).json({
-                                            message: 'Registration could not be completed.'
-                                        });
-                                    });
-                                }
+                            dbConnection.release();
 
-                                res.status(201).json({
-                                    message: 'Account created successfully!'
-                                });
+                            res.status(201).json({
+                                message: 'Account created successfully!'
                             });
-                        }
-                    );
-                }
-            );
-        });
+                        });
+                    }
+                );
+            }
+        );
+    });
+});
+
 
     } catch (error) {
         console.log('REGISTRATION ERROR:', error);
@@ -1151,118 +1163,135 @@ app.post(
                     });
                 }
 
-                connection.beginTransaction((error) => {
-                    if (error) {
-                        return res.status(500).json({
-                            message: 'Could not start distribution.'
+                connection.getConnection((connectionError, dbConnection) => {
+    if (connectionError) {
+        console.log('DATABASE CONNECTION ERROR:', connectionError);
+        return res.status(500).json({
+            message: 'Could not start distribution.'
+        });
+    }
+
+    dbConnection.beginTransaction((error) => {
+        if (error) {
+            dbConnection.release();
+            return res.status(500).json({
+                message: 'Could not start distribution.'
+            });
+        }
+
+        dbConnection.query(
+            `INSERT INTO Distribution
+             (Donation_ID, NGO_ID, Volunteer_ID,
+              Quantity_Distributed, People_Served,
+              Distribution_Location)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                assignment.Donation_ID,
+                assignment.NGO_ID,
+                req.user.volunteerId,
+                quantity,
+                people,
+                distributionLocation || null
+            ],
+            (error) => {
+                if (error) {
+                    return dbConnection.rollback(() => {
+                        console.log(error);
+                        dbConnection.release();
+                        res.status(500).json({
+                            message: 'Could not save distribution.'
                         });
-                    }
+                    });
+                }
 
-                    connection.query(
-                        `INSERT INTO Distribution
-                         (Donation_ID, NGO_ID, Volunteer_ID,
-                          Quantity_Distributed, People_Served,
-                          Distribution_Location)
-                         VALUES (?, ?, ?, ?, ?, ?)`,
-                        [
-                            assignment.Donation_ID,
-                            assignment.NGO_ID,
-                            req.user.volunteerId,
-                            quantity,
-                            people,
-                            distributionLocation || null
-                        ],
-                        (error) => {
-                            if (error) {
-                                return connection.rollback(() => {
-                                    console.log(error);
-                                    res.status(500).json({
-                                        message: 'Could not save distribution.'
-                                    });
+                dbConnection.query(
+                    `UPDATE Volunteer_Assignment
+                     SET Status = 'Completed',
+                         Delivery_Time = NOW()
+                     WHERE Assignment_ID = ?
+                       AND Volunteer_ID = ?`,
+                    [req.params.id, req.user.volunteerId],
+                    (error) => {
+                        if (error) {
+                            return dbConnection.rollback(() => {
+                                console.log(error);
+                                dbConnection.release();
+                                res.status(500).json({
+                                    message: 'Could not complete assignment.'
                                 });
-                            }
+                            });
+                        }
 
-                            connection.query(
-                                `UPDATE Volunteer_Assignment
-                                 SET Status = 'Completed',
-                                     Delivery_Time = NOW()
-                                 WHERE Assignment_ID = ?
-                                   AND Volunteer_ID = ?`,
-                                [req.params.id, req.user.volunteerId],
-                                (error) => {
-                                    if (error) {
-                                        return connection.rollback(() => {
-                                            console.log(error);
-                                            res.status(500).json({
-                                                message: 'Could not complete assignment.'
-                                            });
+                        dbConnection.query(
+                            `UPDATE Food_Donation
+                             SET Status = 'Delivered'
+                             WHERE Donation_ID = ?`,
+                            [assignment.Donation_ID],
+                            (error) => {
+                                if (error) {
+                                    return dbConnection.rollback(() => {
+                                        console.log(error);
+                                        dbConnection.release();
+                                        res.status(500).json({
+                                            message: 'Could not update donation.'
                                         });
-                                    }
+                                    });
+                                }
 
-                                    connection.query(
-                                        `UPDATE Food_Donation
-                                         SET Status = 'Delivered'
-                                         WHERE Donation_ID = ?`,
-                                        [assignment.Donation_ID],
-                                        (error) => {
+                                dbConnection.query(
+                                    `UPDATE Volunteer
+                                     SET Availability_Status = CASE
+                                         WHEN EXISTS (
+                                             SELECT 1
+                                             FROM Volunteer_Assignment
+                                             WHERE Volunteer_ID = ?
+                                               AND Status IN ('Assigned', 'Picked Up', 'Out for Delivery')
+                                         )
+                                         THEN 'Assigned'
+                                         ELSE 'Available'
+                                     END
+                                     WHERE Volunteer_ID = ?`,
+                                    [
+                                        req.user.volunteerId,
+                                        req.user.volunteerId
+                                    ],
+                                    (error) => {
+                                        if (error) {
+                                            return dbConnection.rollback(() => {
+                                                console.log(error);
+                                                dbConnection.release();
+                                                res.status(500).json({
+                                                    message: 'Could not update volunteer availability.'
+                                                });
+                                            });
+                                        }
+
+                                        dbConnection.commit((error) => {
                                             if (error) {
-                                                return connection.rollback(() => {
-                                                    console.log(error);
+                                                return dbConnection.rollback(() => {
+                                                    dbConnection.release();
                                                     res.status(500).json({
-                                                        message: 'Could not update donation.'
+                                                        message: 'Could not save completion.'
                                                     });
                                                 });
                                             }
 
-                                            connection.query(
-                                                `UPDATE Volunteer
-                                                 SET Availability_Status = CASE
-                                                     WHEN EXISTS (
-                                                         SELECT 1
-                                                         FROM Volunteer_Assignment
-                                                         WHERE Volunteer_ID = ?
-                                                           AND Status IN ('Assigned', 'Picked Up', 'Out for Delivery')
-                                                     )
-                                                     THEN 'Assigned'
-                                                     ELSE 'Available'
-                                                 END
-                                                 WHERE Volunteer_ID = ?`,
-                                                [
-                                                    req.user.volunteerId,
-                                                    req.user.volunteerId
-                                                ],
-                                                (error) => {
-                                                    if (error) {
-                                                        return connection.rollback(() => {
-                                                            console.log(error);
-                                                            res.status(500).json({
-                                                                message: 'Could not update volunteer availability.'
-                                                            });
-                                                        });
-                                                    }
+                                            dbConnection.release();
 
-                                                    connection.commit((error) => {
-                                                        if (error) {
-                                                            return connection.rollback(() => {
-                                                                res.status(500).json({
-                                                                    message: 'Could not save completion.'
-                                                                });
-                                                            });
-                                                        }
-
-                                                        res.json({
-                                                            message: 'Delivery completed and distribution recorded!'
-                                                        });
-                                                    });
-                                                }
-                                            );
-                                        }
-                                    );
-                                }
-                            );
-                        }
-                    );
-                });
+                                            res.json({
+                                                message: 'Delivery completed and distribution recorded!'
+                                            });
+                                        });
+                                    }
+                                );
+                            }
+                        );
+                    }
+                );
+            }
+        );
+    });
+});
             }
         );
     }
