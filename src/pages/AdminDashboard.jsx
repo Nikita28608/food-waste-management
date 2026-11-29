@@ -33,7 +33,7 @@ function AdminDashboard() {
 
 
 useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/requests', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/requests', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -49,7 +49,7 @@ useEffect(() => {
 
  
 useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/volunteers', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/volunteers', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -64,7 +64,7 @@ useEffect(() => {
 }, [])
 
  useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/donations', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/donations', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -88,7 +88,7 @@ useEffect(() => {
 }, [])
 
 useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/stats', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/stats', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -117,7 +117,7 @@ const [donationFilter, setDonationFilter] = useState('All')
 
 
 useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/activity', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/activity', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }
@@ -174,7 +174,7 @@ useEffect(() => {
 
   try {
     const response = await fetch(
-      `https://food-management-t576.vercel.app/api/admin/users/${id}/status`,
+      `${import.meta.env.VITE_API_URL}/api/admin/users/${id}/status`,
       {
         method: 'PUT',
         headers: {
@@ -209,7 +209,7 @@ useEffect(() => {
 
 const updateDonationStatus = async (id, nextStatus) => {
   try {
-    const response = await fetch(`https://food-management-t576.vercel.app/api/admin/donations/${id}/status`,
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/api/admin/donations/${id}/status`,
       {
         method: 'PUT',
         headers: {
@@ -241,7 +241,7 @@ const updateDonationStatus = async (id, nextStatus) => {
 const updateRequestStatus = async (id, status) => {
   try {
     const response = await fetch(
-      `https://food-management-t576.vercel.app/api/admin/requests/${id}/status`,
+      `${import.meta.env.VITE_API_URL}/api/admin/requests/${id}/status`,
       {
         method: 'PUT',
         headers: {
@@ -277,7 +277,7 @@ const updateRequestStatus = async (id, status) => {
 const assignVolunteer = async (requestId, volunteerId) => {
   try {
     const response = await fetch(
-      'https://food-management-t576.vercel.app/api/admin/assignments',
+      '${import.meta.env.VITE_API_URL}/api/admin/assignments',
       {
         method: 'POST',
         headers: {
@@ -326,7 +326,7 @@ const assignVolunteer = async (requestId, volunteerId) => {
     return 'fc-status-assigned'
   }
 useEffect(() => {
-  fetch('https://food-management-t576.vercel.app/api/admin/users', {
+  fetch('${import.meta.env.VITE_API_URL}/api/admin/users', {
     headers: {
       Authorization: 'Bearer ' + localStorage.getItem('foodconnectToken')
     }

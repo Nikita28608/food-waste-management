@@ -16,7 +16,6 @@ function Navbar() {
         <div className="fc-reference-links">
           <Link to="/">Home</Link>
           <NavLink to="/about">About Us</NavLink>
-          <a href="/#how-it-works">How It Works</a>
           <Link to="/feedback">Feedback</Link>
         </div>
 
